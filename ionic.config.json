@@ -1,0 +1,7 @@
+{
+  "name": "BibliotecaDigital",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
