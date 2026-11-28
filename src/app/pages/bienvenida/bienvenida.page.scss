@@ -1,0 +1,268 @@
+
+:host {
+  --navy: #17324d;
+  --cream: #f7f4ed;
+  --teal: #2f7c78;
+  --orange: #e7a45b;
+  --blue-gray: #526273;
+
+  display: block;
+  height: 100%;
+}
+
+.welcome-content {
+  --background: var(--cream);
+}
+
+.welcome-page {
+  box-sizing: border-box;
+  min-height: 100%;
+  width: 100%;
+  padding: 36px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  background: var(--cream);
+}
+
+/* Identidad */
+
+.identity {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.brand-symbol {
+  display: block;
+  width: 56px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.identity h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 700;
+  font-family: 'Inter', sans-serif;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--navy);
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+}
+
+/* Composición literaria */
+
+.literary-composition {
+  position: relative;
+  flex: 0 0 310px;
+  width: 334px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.orbit {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  left: 37px;
+  top: 28px;
+  z-index: 0;
+}
+
+.sun {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  left: 230px;
+  top: 22px;
+  z-index: 1;
+}
+
+.editorial-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  left: 23px;
+  top: 53px;
+  z-index: 4;
+}
+
+/* Libros */
+
+.book {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: 4px;
+  color: var(--cream);
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+}
+
+.book::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 4px;
+  width: 1px;
+  height: 100%;
+  background: var(--cream);
+  opacity: 0.18;
+}
+
+.book-principito {
+  width: 145px;
+  height: 207px;
+  left: 113px;
+  top: 57px;
+  background: var(--navy);
+  transform: rotate(10deg);
+  z-index: 2;
+}
+
+.book-orgullo {
+  width: 126px;
+  height: 184px;
+  left: 38px;
+  top: 60px;
+  background: var(--teal);
+  transform: rotate(-12deg);
+  z-index: 3;
+}
+
+.book-author {
+  font-size: 9px;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.book-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.title-principito {
+  font-size: 21px;
+}
+
+.title-orgullo {
+  font-size: 18px;
+}
+
+.title-accent {
+  width: 38px;
+  height: 2px;
+  background: var(--orange);
+}
+
+.book-collection {
+  color: var(--orange);
+  font-size: 7px;
+  white-space: nowrap;
+}
+
+.decoration-star {
+  position: absolute;
+  left: 303px;
+  top: 155px;
+  color: var(--orange);
+  font-size: 30px;
+  z-index: 4;
+}
+
+.bookshelf-line {
+  position: absolute;
+  left: 22px;
+  top: 288px;
+  width: 290px;
+  height: 3px;
+  background: var(--navy);
+  z-index: 4;
+}
+
+/* Acceso */
+
+.library-access {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.description {
+  margin: 0;
+  color: var(--blue-gray);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  font-family: 'Inter', sans-serif;
+}
+
+.start-button {
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  --background: var(--navy);
+  --background-activated: #244968;
+  --background-hover: #244968;
+  --border-radius: 12px;
+  --box-shadow: none;
+  --color: white;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+}
+
+.footer-text {
+  margin: 0;
+  color: var(--blue-gray);
+  font-size: 12px;
+  line-height: 1.45;
+  font-family: 'Inter', sans-serif;
+}
+
+/* Adaptación a pantallas pequeñas */
+
+@media (max-height: 760px) {
+  .welcome-page {
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+
+  .literary-composition {
+    transform: scale(0.85);
+    margin-top: -20px;
+    margin-bottom: -20px;
+  }
+
+  .identity {
+    gap: 10px;
+  }
+
+  .library-access {
+    gap: 12px;
+  }
+}

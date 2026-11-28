@@ -1,0 +1,94 @@
+
+<ion-content [fullscreen]="true" class="welcome-content">
+  <main class="welcome-page">
+
+    <!-- Identidad de BookShelf -->
+    <section class="identity">
+      <img
+        class="brand-symbol"
+        src="assets/images/simbolo-editorial.svg"
+        alt="Símbolo editorial BookShelf"
+      />
+
+      <h1>BookShelf</h1>
+
+      <p class="tagline">
+        Tu próxima lectura<br />
+        comienza aquí
+      </p>
+    </section>
+
+    <!-- Composición de los libros -->
+    <section class="literary-composition">
+
+      <img
+        class="orbit"
+        src="assets/images/orbita-editorial.svg"
+        alt=""
+      />
+
+      <img
+        class="sun"
+        src="assets/images/sol-editorial.svg"
+        alt=""
+      />
+
+      <img
+        class="editorial-dot"
+        src="assets/images/punto-editorial.svg"
+        alt=""
+      />
+
+      <!-- Libro: El principito -->
+      <div class="book book-principito">
+        <span class="book-author">Antoine de Saint-Exupéry</span>
+
+        <div class="book-title title-principito">
+          <span>El</span>
+          <span>principito</span>
+          <div class="title-accent"></div>
+        </div>
+
+        <span class="book-collection">BOOKSHELF · ESENCIALES</span>
+      </div>
+
+      <!-- Libro: Orgullo y prejuicio -->
+      <div class="book book-orgullo">
+        <span class="book-author">Jane Austen</span>
+
+        <div class="book-title title-orgullo">
+          <span>Orgullo y</span>
+          <span>prejuicio</span>
+          <div class="title-accent"></div>
+        </div>
+
+        <span class="book-collection">BOOKSHELF · ESENCIALES</span>
+      </div>
+
+      <span class="decoration-star">✦</span>
+
+      <div class="bookshelf-line"></div>
+    </section>
+
+    <!-- Acceso a la biblioteca -->
+    <section class="library-access">
+      <p class="description">
+        Descubre historias, guarda tus favoritos<br />
+        y haz espacio para una nueva lectura.
+      </p>
+
+      <ion-button
+        expand="block"
+        class="start-button"
+        routerLink="/login"
+      >
+        Comenzar
+      </ion-button>
+
+      <p class="footer-text">
+        Una biblioteca cercana, siempre contigo.
+      </p>
+    </section>
+
+  </main>
+</ion-content>

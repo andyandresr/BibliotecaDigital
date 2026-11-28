@@ -1,34 +1,43 @@
+
 import type { Routes } from '@angular/router';
 
 import { TabsPage } from './tabs.page';
 
 export const routes: Routes = [
   {
-    path: 'tabs',
+    path: '',
     component: TabsPage,
     children: [
       {
-        path: 'tab1',
-        loadComponent: () => import('../tab1/tab1.page').then((m) => m.Tab1Page),
+        path: 'inicio',
+        loadComponent: () =>
+          import('../pages/inicio/inicio.page').then((m) => m.InicioPage),
       },
       {
-        path: 'tab2',
-        loadComponent: () => import('../tab2/tab2.page').then((m) => m.Tab2Page),
+        path: 'buscar',
+        loadComponent: () =>
+          import('../pages/buscar/buscar.page').then((m) => m.BuscarPage),
       },
       {
-        path: 'tab3',
-        loadComponent: () => import('../tab3/tab3.page').then((m) => m.Tab3Page),
+        path: 'favoritos',
+        loadComponent: () =>
+          import('../pages/favoritos/favoritos.page').then((m) => m.FavoritosPage),
+      },
+      {
+        path: 'prestamos',
+        loadComponent: () =>
+          import('../pages/prestamos/prestamos.page').then((m) => m.PrestamosPage),
+      },
+      {
+        path: 'perfil',
+        loadComponent: () =>
+          import('../pages/perfil/perfil.page').then((m) => m.PerfilPage),
       },
       {
         path: '',
-        redirectTo: '/tabs/tab1',
+        redirectTo: '/tabs/inicio',
         pathMatch: 'full',
       },
     ],
-  },
-  {
-    path: '',
-    redirectTo: '/tabs/tab1',
-    pathMatch: 'full',
   },
 ];
