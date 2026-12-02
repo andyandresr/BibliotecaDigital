@@ -1,0 +1,107 @@
+
+<ion-content [fullscreen]="true" class="favorites-content">
+
+  <main class="favorites-page">
+
+    <section class="favorites-intro">
+      <span class="eyebrow">TU COLECCIÓN PERSONAL</span>
+      <h2>Mis favoritos</h2>
+      <p>Los libros que quieres volver a descubrir.</p>
+    </section>
+
+    <ion-card class="favorites-summary">
+      <ion-card-header>
+        <ion-card-title>Libros guardados</ion-card-title>
+      </ion-card-header>
+
+      <ion-card-content>
+        <div class="summary-content">
+          <div>
+            <strong>{{ libros.length }}</strong>
+            <span>libros en tu colección</span>
+          </div>
+
+          <div class="summary-mark" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <section class="favorites-list-section">
+
+      <div class="section-heading">
+        <h3>Tu lista de favoritos</h3>
+        <span>Desliza para eliminar</span>
+      </div>
+
+      <ion-list class="favorites-list">
+
+        @for (libro of libros; track libro.titulo) {
+
+          <ion-item-sliding>
+
+            <ion-item lines="none" class="favorite-item">
+
+              <div
+                class="book-mini-cover"
+                [style.transform]="'scale(' + libro.zoom + ')'"
+                [class.zoomed]="libro.zoom > 1"
+                (touchstart)="iniciarZoom($event, libro)"
+                (touchmove)="actualizarZoom($event, libro)"
+                (touchend)="finalizarZoom()"
+                (touchcancel)="finalizarZoom()"
+                aria-label="Pellizca con dos dedos para ampliar la portada">
+
+                <span>BOOK</span>
+                <strong>{{ libro.titulo }}</strong>
+              </div>
+
+              <ion-label>
+                <h3>{{ libro.titulo }}</h3>
+                <p>{{ libro.autor }}</p>
+                <span class="book-category">{{ libro.categoria }}</span>
+              </ion-label>
+
+            </ion-item>
+
+            <ion-item-options side="end">
+              <ion-item-option
+                color="danger"
+                (click)="eliminarFavorito(libro.titulo)">
+                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+              </ion-item-option>
+            </ion-item-options>
+
+          </ion-item-sliding>
+
+        } @empty {
+
+          <div class="empty-favorites">
+            <div class="empty-mark" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+
+            <h3>Aún no tienes favoritos</h3>
+            <p>Cuando guardes un libro, aparecerá aquí.</p>
+          </div>
+
+        }
+
+      </ion-list>
+    </section>
+
+    <footer class="favorites-footer">
+      <p>
+        Desliza un libro hacia la izquierda para quitarlo de favoritos.
+        Pellizca la portada con dos dedos para ampliarla.
+      </p>
+    </footer>
+
+  </main>
+
+</ion-content>

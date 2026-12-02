@@ -1,0 +1,13 @@
+﻿GESTOS IMPLEMENTADOS - BOOKSHELF
+
+1. SWIPE PARA ELIMINAR
+Permite deslizar un libro favorito hacia un lado para mostrar la opción de eliminarlo de la lista.
+
+2. PULL-TO-REFRESH
+Permite deslizar la pantalla de préstamos hacia abajo para actualizar su contenido.
+
+3. PINCH-TO-ZOOM
+Permite ampliar la portada de un libro utilizando dos dedos y el movimiento de separación.
+
+4. LONG-PRESS
+Permite mantener presionada una tarjeta de libro para abrir un menú contextual con opciones adicionales.

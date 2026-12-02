@@ -1,0 +1,33 @@
+
+ion-tabs {
+  background: #F7F4ED;
+}
+
+ion-tab-bar {
+  --background: #F7F4ED;
+  --border: 1px solid #E1E5E3;
+
+  height: 76px;
+  padding: 6px 8px 8px;
+  box-sizing: border-box;
+}
+
+ion-tab-button {
+  --color: #526273;
+  --color-selected: #2F7C78;
+
+  --padding-top: 8px;
+  --padding-bottom: 6px;
+
+  font-family: 'Inter', sans-serif;
+}
+
+ion-tab-button ion-icon {
+  font-size: 22px;
+}
+
+ion-tab-button ion-label {
+  font-size: 10px;
+  font-weight: 500;
+  margin-top: 4px;
+}

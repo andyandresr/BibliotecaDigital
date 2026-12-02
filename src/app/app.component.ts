@@ -1,12 +1,61 @@
 
 import { Component } from '@angular/core';
-import { IonApp, IonRouterOutlet } from '@ionic/angular';
+import { RouterLink } from '@angular/router';
+
+import {
+  IonApp,
+  IonRouterOutlet,
+  IonSplitPane,
+  IonMenu,
+  IonHeader,
+  IonToolbar,
+  IonTitle,
+  IonContent,
+  IonList,
+  IonMenuToggle,
+  IonItem,
+  IonIcon,
+  IonLabel
+} from '@ionic/angular';
+
+import { addIcons } from 'ionicons';
+import {
+  homeOutline,
+  searchOutline,
+  heartOutline,
+  bookOutline,
+  personOutline
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
-  imports: [IonApp, IonRouterOutlet],
+  imports: [
+    RouterLink,
+    IonApp,
+    IonRouterOutlet,
+    IonSplitPane,
+    IonMenu,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonContent,
+    IonList,
+    IonMenuToggle,
+    IonItem,
+    IonIcon,
+    IonLabel
+  ],
 })
 export class AppComponent {
-  constructor() {}
+
+  constructor() {
+    addIcons({
+      homeOutline,
+      searchOutline,
+      heartOutline,
+      bookOutline,
+      personOutline
+    });
+  }
 }
