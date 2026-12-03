@@ -1,0 +1,61 @@
+
+<ion-content [fullscreen]="true" class="network-content">
+  <main class="network-page">
+
+    <section class="network-intro">
+      <span class="eyebrow">CONECTIVIDAD BOOKSHELF</span>
+      <h1>Detector de red</h1>
+      <p>Consulta el estado de conexión de tu dispositivo en tiempo real.</p>
+    </section>
+
+    @if (conectado$ | async; as conectado) {
+      <ion-card class="status-card online">
+        <ion-card-content>
+          <div class="status-icon">
+            <ion-icon name="wifi-outline"></ion-icon>
+          </div>
+          <span class="status-label">ESTADO DE CONEXIÓN</span>
+          <h2>En línea</h2>
+          <p>Tu dispositivo detecta una conexión de red.</p>
+        </ion-card-content>
+      </ion-card>
+    } @else {
+      <ion-card class="status-card offline">
+        <ion-card-content>
+          <div class="status-icon">
+            <ion-icon name="cloud-offline-outline"></ion-icon>
+          </div>
+          <span class="status-label">ESTADO DE CONEXIÓN</span>
+          <h2>Sin conexión</h2>
+          <p>No se detecta una conexión de red. Puedes utilizar el modo offline.</p>
+        </ion-card-content>
+      </ion-card>
+    }
+
+    <section class="network-information">
+      <div class="information-icon">
+        <ion-icon name="radio-outline"></ion-icon>
+      </div>
+      <div>
+        <h3>Detección automática</h3>
+        <p>BookShelf escucha los cambios de conectividad y actualiza este indicador sin necesidad de recargar la pantalla.</p>
+      </div>
+    </section>
+
+    <section class="offline-access">
+      <div>
+        <h3>Almacenamiento local</h3>
+        <p>Guarda información en tu dispositivo y consúltala sin conexión.</p>
+      </div>
+
+      <ion-button
+        expand="block"
+        routerLink="/modo_offline"
+        class="offline-button">
+        <ion-icon name="cloud-offline-outline" slot="start"></ion-icon>
+        Abrir modo offline
+      </ion-button>
+    </section>
+
+  </main>
+</ion-content>

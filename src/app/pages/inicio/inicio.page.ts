@@ -1,5 +1,6 @@
 
 import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import {
@@ -14,13 +15,16 @@ import {
 } from '@ionic/angular';
 
 import { addIcons } from 'ionicons';
-import { notificationsOutline } from 'ionicons/icons';
+import {
+  notificationsOutline
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-inicio',
   templateUrl: './inicio.page.html',
   styleUrls: ['./inicio.page.scss'],
   imports: [
+    CommonModule,
     IonContent,
     IonSearchbar,
     IonChip,
@@ -40,7 +44,9 @@ export class InicioPage {
   private posicionInicialX = 0;
   private posicionInicialY = 0;
 
-  constructor(private alertController: AlertController) {
+  constructor(
+    private alertController: AlertController
+  ) {
     addIcons({
       notificationsOutline
     });

@@ -27,6 +27,8 @@ import {
   personOutline
 } from 'ionicons/icons';
 
+import { NetworkStatusComponent } from './shared/components/network-status/network-status.component';
+
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
@@ -44,7 +46,8 @@ import {
     IonMenuToggle,
     IonItem,
     IonIcon,
-    IonLabel
+    IonLabel,
+    NetworkStatusComponent
   ],
 })
 export class AppComponent {

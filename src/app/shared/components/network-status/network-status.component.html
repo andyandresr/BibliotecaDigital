@@ -1,0 +1,19 @@
+
+@if (mostrarIndicador) {
+  <ion-button
+    fill="solid"
+    class="global-network-status"
+    [class.offline]="!conectado"
+    routerLink="/detector_red"
+    aria-label="Consultar estado de conexión">
+
+    @if (conectado) {
+      <ion-icon name="cloud-done-outline"></ion-icon>
+      <span>En línea</span>
+    } @else {
+      <ion-icon name="cloud-offline-outline"></ion-icon>
+      <span>Sin conexión</span>
+    }
+
+  </ion-button>
+}

@@ -1,0 +1,35 @@
+:host {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  right: 62px;
+  z-index: 10000;
+  pointer-events: none;
+}
+
+.global-network-status {
+  height: 27px;
+  min-height: 27px;
+  margin: 0;
+
+  --background: #e4f1ec;
+  --color: #2f7c78;
+  --border-radius: 16px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+
+  font-family: 'Inter', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+
+  pointer-events: auto;
+
+  ion-icon {
+    margin-right: 3px;
+    font-size: 12px;
+  }
+}
+
+.global-network-status.offline {
+  --background: #f8ebdd;
+  --color: #a66b35;
+}

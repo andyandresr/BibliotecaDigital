@@ -1,0 +1,133 @@
+
+<ion-content [fullscreen]="true" class="offline-content">
+  <main class="offline-page">
+
+    <section class="offline-intro">
+      <span class="eyebrow">ALMACENAMIENTO BOOKSHELF</span>
+      <h1>Modo Offline</h1>
+      <p>
+        Guarda tus registros localmente y consúltalos incluso
+        cuando tu dispositivo no tenga conexión.
+      </p>
+    </section>
+
+    @if (conectado$ | async; as conectado) {
+      <section class="connection-message online">
+        <ion-icon name="cloud-done-outline"></ion-icon>
+        <div>
+          <strong>Conexión disponible</strong>
+          <p>Los registros pendientes pueden procesarse.</p>
+        </div>
+      </section>
+    } @else {
+      <section class="connection-message offline">
+        <ion-icon name="cloud-offline-outline"></ion-icon>
+        <div>
+          <strong>Sin conexión</strong>
+          <p>Estás sin conexión, tus datos se guardarán localmente</p>
+        </div>
+      </section>
+    }
+
+    <ion-card class="form-card">
+      <ion-card-content>
+        <span class="section-label">NUEVO REGISTRO</span>
+
+        <h2>Guardar información</h2>
+
+        <p class="form-description">
+          Escribe un dato de prueba para comprobar el almacenamiento
+          local de BookShelf.
+        </p>
+
+        <textarea
+          class="offline-textarea"
+          placeholder="Escribe aquí la información que deseas guardar..."
+          [value]="contenido"
+          (input)="actualizarContenido($event)"
+          rows="4">
+        </textarea>
+
+        <ion-button
+          expand="block"
+          class="save-button"
+          [disabled]="!contenido.trim() || guardando"
+          (click)="guardarRegistro()">
+
+          <ion-icon name="save-outline" slot="start"></ion-icon>
+
+          {{ guardando ? 'Guardando...' : 'Guardar localmente' }}
+        </ion-button>
+
+        @if (mensaje) {
+          <p class="feedback-message" aria-live="polite">
+            {{ mensaje }}
+          </p>
+        }
+      </ion-card-content>
+    </ion-card>
+
+    <section class="records-section">
+      <div class="records-heading">
+        <div>
+          <span class="section-label">ALMACENAMIENTO</span>
+          <h2>Registros pendientes</h2>
+        </div>
+        <span class="record-count">{{ pendientes.length }}</span>
+      </div>
+
+      @if (pendientes.length > 0) {
+        @for (registro of pendientes; track registro.id) {
+          <article class="record-card pending">
+            <div class="record-icon">
+              <ion-icon name="cloud-offline-outline"></ion-icon>
+            </div>
+            <div class="record-details">
+              <p>{{ registro.contenido }}</p>
+              <span>{{ registro.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+          </article>
+        }
+      } @else {
+        <div class="empty-state">
+          No hay registros pendientes.
+        </div>
+      }
+    </section>
+
+    <section class="records-section">
+      <div class="records-heading">
+        <div>
+          <span class="section-label">HISTORIAL</span>
+          <h2>Registros procesados</h2>
+        </div>
+        <span class="record-count completed">{{ sincronizados.length }}</span>
+      </div>
+
+      @if (sincronizados.length > 0) {
+        @for (registro of sincronizados; track registro.id) {
+          <article class="record-card completed">
+            <div class="record-icon">
+              <ion-icon name="cloud-done-outline"></ion-icon>
+            </div>
+            <div class="record-details">
+              <p>{{ registro.contenido }}</p>
+              <span>{{ registro.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+          </article>
+        }
+      } @else {
+        <div class="empty-state">
+          Todavía no hay registros procesados.
+        </div>
+      }
+    </section>
+
+    @if (procesando) {
+      <p class="processing-message">
+        Procesando registros localmente...
+      </p>
+    }
+
+  </main>
+</ion-content>

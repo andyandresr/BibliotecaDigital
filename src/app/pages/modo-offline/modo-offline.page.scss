@@ -1,0 +1,284 @@
+
+:host {
+  --navy: #17324D;
+  --cream: #F7F4ED;
+  --teal: #2F7C78;
+  --orange: #E7A45B;
+  --muted: #526273;
+
+  display: block;
+  font-family: 'Inter', sans-serif;
+}
+
+.offline-content {
+  --background: var(--cream);
+}
+
+.offline-page {
+  max-width: 650px;
+  margin: 0 auto;
+  padding: 30px 22px 40px;
+}
+
+.offline-intro {
+  margin-bottom: 22px;
+
+  .eyebrow {
+    color: var(--teal);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+  }
+
+  h1 {
+    margin: 9px 0 7px;
+    color: var(--navy);
+    font-size: 28px;
+    font-weight: 750;
+  }
+
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+.connection-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid #E9E9E4;
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 23px;
+    margin-top: 1px;
+  }
+
+  strong {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  &.online {
+    color: var(--teal);
+    background: #EAF2F0;
+  }
+
+  &.offline {
+    color: #A66B35;
+    background: #F8EBDD;
+  }
+}
+
+.form-card {
+  margin: 0 0 28px;
+  border-radius: 17px;
+  background: #FFFFFF;
+  border: 1px solid #E9E9E4;
+  box-shadow: 0 5px 18px #17324D0D;
+
+  ion-card-content {
+    padding: 21px;
+  }
+
+  .section-label {
+    color: var(--teal);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+  }
+
+  h2 {
+    color: var(--navy);
+    font-size: 18px;
+    font-weight: 750;
+    margin: 8px 0;
+  }
+
+  .form-description {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+    margin: 0 0 16px;
+  }
+}
+
+.offline-textarea {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  padding: 13px;
+  resize: vertical;
+  border: 1px solid #DCE2DF;
+  border-radius: 11px;
+  outline: none;
+  background: #FAFAF8;
+  color: var(--navy);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+
+  &::placeholder {
+    color: #89949D;
+  }
+
+  &:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px #2F7C781A;
+  }
+}
+
+.save-button {
+  margin: 15px 0 0;
+  height: 45px;
+  --background: var(--teal);
+  --background-hover: #266965;
+  --border-radius: 11px;
+  --color: #FFFFFF;
+
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.save-button[disabled] {
+  opacity: 0.55;
+}
+
+.feedback-message {
+  margin: 12px 0 0;
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.records-section {
+  margin-bottom: 27px;
+}
+
+.records-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+
+  .section-label {
+    color: var(--teal);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+  }
+
+  h2 {
+    color: var(--navy);
+    font-size: 17px;
+    font-weight: 750;
+    margin: 6px 0 0;
+  }
+}
+
+.record-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 20px;
+  background: #F8EBDD;
+  color: #A66B35;
+  font-size: 11px;
+  font-weight: 700;
+
+  &.completed {
+    background: #E4F1EC;
+    color: var(--teal);
+  }
+}
+
+.record-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 9px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  border: 1px solid #E9E9E4;
+
+  .record-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+
+    ion-icon {
+      font-size: 18px;
+    }
+  }
+
+  .record-details {
+    min-width: 0;
+    flex: 1;
+
+    p {
+      margin: 1px 0 7px;
+      color: var(--navy);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    span {
+      color: var(--muted);
+      font-size: 9px;
+    }
+  }
+
+  &.pending .record-icon {
+    background: #F8EBDD;
+    color: #A66B35;
+  }
+
+  &.completed .record-icon {
+    background: #E4F1EC;
+    color: var(--teal);
+  }
+}
+
+.empty-state {
+  padding: 18px;
+  border: 1px dashed #D8DED9;
+  border-radius: 12px;
+  color: var(--muted);
+  background: #FFFFFF80;
+  text-align: center;
+  font-size: 11px;
+}
+
+.processing-message {
+  margin: 0;
+  color: var(--teal);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+}
