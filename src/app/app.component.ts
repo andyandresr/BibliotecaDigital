@@ -1,4 +1,3 @@
-
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -27,6 +26,10 @@ import {
   personOutline
 } from 'ionicons/icons';
 
+import { SincronizacionService } from './core/services/sincronizacion.service';
+import { NetworkService } from './core/services/network.service';
+import { NetworkStatusComponent } from './shared/components/network-status/network-status.component';
+
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
@@ -44,12 +47,16 @@ import {
     IonMenuToggle,
     IonItem,
     IonIcon,
-    IonLabel
+    IonLabel,
+    NetworkStatusComponent
   ],
 })
 export class AppComponent {
 
-  constructor() {
+  constructor(
+    private readonly networkService: NetworkService,
+    private readonly sincronizacionService: SincronizacionService
+  ) {
     addIcons({
       homeOutline,
       searchOutline,
@@ -57,5 +64,8 @@ export class AppComponent {
       bookOutline,
       personOutline
     });
+
+    this.sincronizacionService.iniciar();
+    void this.networkService.inicializarConexion();
   }
 }

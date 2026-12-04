@@ -1,100 +1,209 @@
-
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   IonContent,
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonChip,
-  IonLabel
+  IonChip
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { filterOutline } from 'ionicons/icons';
+import type { Subscription } from 'rxjs';
+
+import type { Libro } from '../../core/models/libro.model';
+import type { EstadoBibliotecaPersonal } from '../../core/models/biblioteca-personal.model';
+import { LibroService } from '../../core/services/libro.service';
+import { BibliotecaPersonalService } from '../../core/services/biblioteca-personal.service';
 
 @Component({
   selector: 'app-buscar',
+  standalone: true,
   templateUrl: './buscar.page.html',
   styleUrls: ['./buscar.page.scss'],
   imports: [
-    CommonModule,
     FormsModule,
     IonContent,
     IonSearchbar,
     IonButton,
     IonIcon,
-    IonChip,
-    IonLabel
+    IonChip
   ],
 })
-export class BuscarPage {
+export class BuscarPage implements OnInit, OnDestroy {
+
   termino = '';
   categoriaSeleccionada = 'Todos';
   mostrarFiltros = false;
   soloDisponibles = false;
+  readonly categorias = ['Todos', 'Novela', 'Educación', 'Ciencia', 'Historia'];
+  readonly libros: Libro[];
+  estado: EstadoBibliotecaPersonal;
+  errorCarga = '';
+  mensajes: Record<string, string> = {};
+  accionActual: { libroId: string; tipo: 'favorito' | 'prestamo' } | null = null;
 
-  categorias = ['Todos', 'Novela', 'Educación', 'Ciencia', 'Historia'];
+  private suscripcion?: Subscription;
+  private ultimoLibroAccionId: string | null = null;
 
-  libros = [
-    {
-      titulo: 'El principito',
-      autor: 'Antoine de Saint-Exupéry',
-      categoria: 'Novela',
-      disponible: true,
-      color: 'cover-blue',
-      inicial: 'EP'
-    },
-    {
-      titulo: 'Don Quijote de la Mancha',
-      autor: 'Miguel de Cervantes',
-      categoria: 'Historia',
-      disponible: true,
-      color: 'cover-orange',
-      inicial: 'DQ'
-    },
-    {
-      titulo: 'Cien años de soledad',
-      autor: 'Gabriel García Márquez',
-      categoria: 'Novela',
-      disponible: false,
-      color: 'cover-green',
-      inicial: 'CS'
-    },
-    {
-      titulo: 'Orgullo y prejuicio',
-      autor: 'Jane Austen',
-      categoria: 'Novela',
-      disponible: true,
-      color: 'cover-cream',
-      inicial: 'OP'
-    }
-  ];
-
-  constructor() {
-    addIcons({ filterOutline });
+  constructor(
+    private readonly libroService: LibroService,
+    private readonly biblioteca: BibliotecaPersonalService,
+    private readonly changeDetector: ChangeDetectorRef
+  ) {
+    this.libros = this.libroService.obtenerLibros();
+    this.estado = this.biblioteca.estadoActual;
+    addIcons({ 'filter-outline': filterOutline });
   }
 
-  seleccionarCategoria(categoria: string) {
+  async ngOnInit(): Promise<void> {
+    this.suscripcion = this.biblioteca.estado$.subscribe(estado => {
+      this.estado = estado;
+      this.errorCarga = estado.error;
+      this.changeDetector.markForCheck();
+    });
+
+    await this.cargarBiblioteca();
+  }
+
+  ngOnDestroy(): void {
+    this.suscripcion?.unsubscribe();
+  }
+
+  get ocupado(): boolean {
+    return this.accionActual !== null ||
+      this.estado.cargando ||
+      !this.estado.cargado ||
+      Boolean(this.estado.error);
+  }
+
+  async cargarBiblioteca(reintentar = false): Promise<void> {
+    if (this.accionActual !== null) {
+      return;
+    }
+
+    this.errorCarga = '';
+    this.changeDetector.markForCheck();
+
+    try {
+      if (reintentar) {
+        await this.biblioteca.recargar();
+      } else {
+        await this.biblioteca.inicializar();
+      }
+    } catch (error) {
+      console.error('Error al cargar la colección personal:', error);
+      this.errorCarga = error instanceof Error
+        ? error.message
+        : 'No se pudo cargar tu colección. Inténtalo de nuevo.';
+    } finally {
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  seleccionarCategoria(categoria: string): void {
     this.categoriaSeleccionada = categoria;
   }
 
-  get librosFiltrados() {
-    const busqueda = this.termino.trim().toLowerCase();
+  esFavorito(libro: Libro): boolean {
+    return this.biblioteca.esFavorito(libro.id);
+  }
 
-    return this.libros.filter((libro) => {
+  tienePrestamo(libro: Libro): boolean {
+    return this.biblioteca.tienePrestamoActivo(libro.id);
+  }
+
+  estaDisponible(libro: Libro): boolean {
+    return libro.disponible === true && !this.tienePrestamo(libro);
+  }
+
+  get librosFiltrados(): Libro[] {
+    const busqueda = this.normalizarTexto(this.termino ?? '');
+
+    return this.libros.filter(libro => {
       const coincideBusqueda =
-        libro.titulo.toLowerCase().includes(busqueda) ||
-        libro.autor.toLowerCase().includes(busqueda);
+        this.normalizarTexto(libro.titulo).includes(busqueda) ||
+        this.normalizarTexto(libro.autor).includes(busqueda);
 
       const coincideCategoria =
         this.categoriaSeleccionada === 'Todos' ||
         libro.categoria === this.categoriaSeleccionada;
 
       const coincideDisponibilidad =
-        !this.soloDisponibles || libro.disponible;
+        !this.soloDisponibles || this.estaDisponible(libro);
 
       return coincideBusqueda && coincideCategoria && coincideDisponibilidad;
     });
+  }
+
+  get mensajeFueraDeLista(): string {
+    const id = this.ultimoLibroAccionId;
+
+    if (!id || this.librosFiltrados.some(libro => libro.id === id)) {
+      return '';
+    }
+
+    const mensaje = this.mensajes[id];
+    const libro = this.libros.find(item => item.id === id);
+
+    return mensaje && libro ? `${libro.titulo}: ${mensaje}` : '';
+  }
+
+  async agregarFavorito(libro: Libro, event: Event): Promise<void> {
+    event.stopPropagation();
+
+    if (this.ocupado || this.esFavorito(libro)) {
+      return;
+    }
+
+    this.accionActual = { libroId: libro.id, tipo: 'favorito' };
+    this.mensajes[libro.id] = '';
+    this.changeDetector.markForCheck();
+
+    try {
+      await this.biblioteca.agregarFavorito(libro);
+      this.mensajes[libro.id] = 'Añadido a tus favoritos.';
+    } catch (error) {
+      console.error('Error al añadir el favorito:', error);
+      this.mensajes[libro.id] = error instanceof Error
+        ? error.message
+        : 'No se pudo añadir este favorito. Inténtalo de nuevo.';
+    } finally {
+      this.ultimoLibroAccionId = libro.id;
+      this.accionActual = null;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  async registrarPrestamo(libro: Libro, event: Event): Promise<void> {
+    event.stopPropagation();
+
+    if (this.ocupado || !this.estaDisponible(libro)) {
+      return;
+    }
+
+    this.accionActual = { libroId: libro.id, tipo: 'prestamo' };
+    this.mensajes[libro.id] = '';
+    this.changeDetector.markForCheck();
+
+    try {
+      await this.biblioteca.registrarPrestamo(libro);
+      this.mensajes[libro.id] =
+        'Préstamo registrado. Puedes devolverlo desde Préstamos.';
+    } catch (error) {
+      console.error('Error al registrar el préstamo:', error);
+      this.mensajes[libro.id] = error instanceof Error
+        ? error.message
+        : 'No se pudo registrar este préstamo. Inténtalo de nuevo.';
+    } finally {
+      this.ultimoLibroAccionId = libro.id;
+      this.accionActual = null;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  private normalizarTexto(valor: string): string {
+    return valor.trim().toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
   }
 }

@@ -1,4 +1,3 @@
-
 :host {
   --navy: #17324D;
   --cream: #F7F4ED;
@@ -18,10 +17,8 @@
 .loans-page {
   max-width: 600px;
   margin: 0 auto;
-  padding: 26px 22px 40px;
+  padding: 48px 22px 40px;
 }
-
-/* Introducción */
 
 .loans-intro {
   margin-bottom: 25px;
@@ -46,8 +43,6 @@
   font-size: 13px;
   margin: 0;
 }
-
-/* Resumen */
 
 .loans-summary {
   margin: 0 0 30px;
@@ -88,8 +83,6 @@
   font-size: 12px;
 }
 
-/* Elemento gráfico */
-
 .summary-mark {
   width: 48px;
   height: 43px;
@@ -119,8 +112,6 @@
   background: var(--orange);
 }
 
-/* Lista */
-
 .loans-list-section {
   margin-top: 10px;
 }
@@ -129,6 +120,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 14px;
 }
 
@@ -160,8 +152,6 @@
   border-radius: 14px;
 }
 
-/* Portadas */
-
 .book-mini-cover {
   width: 55px;
   height: 75px;
@@ -188,7 +178,10 @@
   line-height: 1.2;
 }
 
-/* Información */
+.loan-item ion-label {
+  min-width: 0;
+  white-space: normal;
+}
 
 .loan-item ion-label h3 {
   color: var(--navy);
@@ -214,7 +207,47 @@
   border-radius: 12px;
 }
 
-/* Pie */
+.return-button {
+  flex-shrink: 0;
+  width: 92px;
+  min-height: 44px;
+  margin: 0 0 0 8px;
+  --color: var(--teal);
+  --border-color: var(--teal);
+  --border-radius: 9px;
+  --padding-start: 5px;
+  --padding-end: 5px;
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.loans-history-section {
+  margin-top: 28px;
+}
+
+.loans-state,
+.loans-empty {
+  padding: 24px 12px;
+  color: var(--slate);
+  font-size: 12px;
+  text-align: center;
+}
+
+.loans-empty h3 {
+  color: var(--navy);
+  font-size: 16px;
+}
+
+.loan-feedback {
+  color: var(--teal);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.loan-error {
+  color: #A94F27;
+}
 
 .loans-footer {
   margin-top: 20px;

@@ -1,4 +1,3 @@
-
 <ion-content [fullscreen]="true" class="search-content">
   <main class="search-page">
 
@@ -18,11 +17,13 @@
         </ion-searchbar>
 
         <ion-button
+          type="button"
           fill="clear"
           class="filter-button"
           aria-label="Mostrar filtros"
+          [attr.aria-expanded]="mostrarFiltros"
           (click)="mostrarFiltros = !mostrarFiltros">
-          <ion-icon name="filter-outline"></ion-icon>
+          <ion-icon name="filter-outline" aria-hidden="true"></ion-icon>
         </ion-button>
       </div>
 
@@ -64,13 +65,37 @@
         <span class="results-count">{{ librosFiltrados.length }} libros</span>
       </div>
 
+      @if (estado.cargando) {
+        <p class="collection-message" role="status">Cargando tu colección…</p>
+      }
+
+      @if (errorCarga || estado.error) {
+        <div class="empty-results">
+          <p role="alert">{{ errorCarga || estado.error }}</p>
+          <ion-button
+            type="button"
+            fill="outline"
+            class="retry-button"
+            [disabled]="estado.cargando || accionActual !== null"
+            (click)="cargarBiblioteca(true)">
+            Reintentar
+          </ion-button>
+        </div>
+      }
+
+      @if (mensajeFueraDeLista) {
+        <p class="collection-message" role="status" aria-live="polite">
+          {{ mensajeFueraDeLista }}
+        </p>
+      }
+
       <div class="books-list">
-        @for (libro of librosFiltrados; track libro.titulo) {
+        @for (libro of librosFiltrados; track libro.id) {
           <article class="book-card">
-            <div class="book-cover" [class]=" 'book-cover ' + libro.color">
+            <div [class]="'book-cover ' + libro.colorPortada">
               <span class="cover-label">BOOKSHELF</span>
-              <strong>{{ libro.inicial }}</strong>
-              <span class="cover-decoration"></span>
+              <strong>{{ libro.iniciales }}</strong>
+              <span class="cover-decoration" aria-hidden="true"></span>
             </div>
 
             <div class="book-information">
@@ -80,15 +105,59 @@
 
               <span
                 class="availability"
-                [class.unavailable]="!libro.disponible">
-                <span class="availability-dot"></span>
-                {{ libro.disponible ? 'Disponible' : 'No disponible' }}
+                [class.unavailable]="estado.cargado && !estaDisponible(libro)">
+                <span class="availability-dot" aria-hidden="true"></span>
+                @if (!estado.cargado) {
+                  Comprobando préstamos…
+                } @else if (tienePrestamo(libro)) {
+                  En tus préstamos
+                } @else {
+                  {{ estaDisponible(libro) ? 'Disponible' : 'No disponible' }}
+                }
               </span>
             </div>
+
+            <div class="book-actions">
+              <ion-button
+                type="button"
+                size="small"
+                fill="outline"
+                [disabled]="ocupado || esFavorito(libro)"
+                [attr.aria-label]="(esFavorito(libro) ? 'Ya está en favoritos: ' : 'Añadir a favoritos: ') + libro.titulo"
+                (click)="agregarFavorito(libro, $event)">
+                @if (accionActual?.libroId === libro.id && accionActual?.tipo === 'favorito') {
+                  Guardando…
+                } @else {
+                  {{ esFavorito(libro) ? 'En favoritos' : 'Añadir a favoritos' }}
+                }
+              </ion-button>
+
+              <ion-button
+                type="button"
+                size="small"
+                fill="outline"
+                [disabled]="ocupado || !estaDisponible(libro)"
+                [attr.aria-label]="'Préstamo de ' + libro.titulo"
+                (click)="registrarPrestamo(libro, $event)">
+                @if (accionActual?.libroId === libro.id && accionActual?.tipo === 'prestamo') {
+                  Registrando…
+                } @else if (tienePrestamo(libro)) {
+                  Préstamo activo
+                } @else {
+                  {{ libro.disponible === true ? 'Registrar préstamo' : 'No disponible' }}
+                }
+              </ion-button>
+            </div>
+
+            @if (mensajes[libro.id]) {
+              <p class="book-feedback" role="status" aria-live="polite">
+                {{ mensajes[libro.id] }}
+              </p>
+            }
           </article>
         } @empty {
           <div class="empty-results">
-            <div class="empty-decoration"></div>
+            <div class="empty-decoration" aria-hidden="true"></div>
             <h3>No encontramos resultados</h3>
             <p>Prueba con otro título, autor o categoría.</p>
           </div>

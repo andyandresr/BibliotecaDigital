@@ -1,8 +1,9 @@
-
 <ion-content [fullscreen]="true" class="loans-content">
 
-  <!-- Gesto para actualizar -->
-  <ion-refresher slot="fixed" (ionRefresh)="actualizarPrestamos($event)">
+  <ion-refresher
+    slot="fixed"
+    [disabled]="devolviendoId !== null"
+    (ionRefresh)="actualizarPrestamos($event)">
     <ion-refresher-content
       pullingText="Desliza para actualizar"
       refreshingSpinner="crescent"
@@ -12,24 +13,22 @@
 
   <main class="loans-page">
 
-    <!-- Introducción -->
     <section class="loans-intro">
       <span class="eyebrow">TU ACTIVIDAD LITERARIA</span>
       <h2>Mis préstamos</h2>
-      <p>Consulta los libros que tienes actualmente.</p>
+      <p>Consulta tus libros y registra sus devoluciones.</p>
     </section>
 
-    <!-- Resumen -->
     <ion-card class="loans-summary">
       <ion-card-header>
-        <ion-card-title>Resumen de préstamos</ion-card-title>
+        <ion-card-title>Préstamos activos</ion-card-title>
       </ion-card-header>
 
       <ion-card-content>
         <div class="summary-content">
           <div>
-            <strong>{{ prestamos.length }}</strong>
-            <span>libros registrados</span>
+            <strong>{{ cargado ? prestamosActivos.length : '—' }}</strong>
+            <span>libros pendientes de devolver</span>
           </div>
 
           <div class="summary-mark" aria-hidden="true">
@@ -41,51 +40,151 @@
       </ion-card-content>
     </ion-card>
 
-    <!-- Lista -->
-    <section class="loans-list-section">
-
-      <div class="section-heading">
-        <h3>Mis libros</h3>
-        <span>{{ prestamos.length }} registros</span>
+    @if (!cargado && !errorCarga) {
+      <div class="loans-state" role="status">
+        <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+        <p>Cargando tus préstamos…</p>
       </div>
+    }
 
-      <ion-list class="loans-list">
+    @if (errorCarga) {
+      <div class="loans-state">
+        <p role="alert">{{ errorCarga }}</p>
+        <ion-button
+          type="button"
+          fill="outline"
+          size="small"
+          class="return-button"
+          [disabled]="ocupado"
+          (click)="recargarPrestamos()">
+          Reintentar
+        </ion-button>
+      </div>
+    }
 
-        @for (prestamo of prestamos; track prestamo.titulo) {
+    @if (errorOperacion) {
+      <p class="loan-feedback loan-error" role="alert">
+        {{ errorOperacion }}
+      </p>
+    }
 
-          <ion-item lines="none" class="loan-item">
+    @if (mensajeOperacion) {
+      <p class="loan-feedback" role="status" aria-live="polite">
+        {{ mensajeOperacion }}
+      </p>
+    }
 
-            <div class="book-mini-cover">
-              <span>BOOK</span>
-              <strong>{{ prestamo.titulo }}</strong>
+    @if (cargado) {
+
+      <section class="loans-list-section" [attr.aria-busy]="ocupado">
+
+        <div class="section-heading">
+          <h3>Mis libros</h3>
+          <span>{{ prestamosActivos.length }} activos</span>
+        </div>
+
+        <ion-list class="loans-list">
+
+          @for (prestamo of prestamosActivos; track prestamo.id) {
+
+            <ion-item lines="none" class="loan-item">
+
+              <div class="book-mini-cover">
+                <span>BOOK</span>
+                <strong>{{ prestamo.titulo }}</strong>
+              </div>
+
+              <ion-label>
+                <h3>{{ prestamo.titulo }}</h3>
+                <p>{{ prestamo.autor }}</p>
+                <p class="loan-date">Fecha: {{ prestamo.fecha }}</p>
+
+                <ion-badge
+                  [color]="prestamo.estado === 'Activo' ? 'success' : 'warning'">
+                  {{ prestamo.estado }}
+                </ion-badge>
+              </ion-label>
+
+              <ion-button
+                type="button"
+                slot="end"
+                fill="outline"
+                size="small"
+                class="return-button"
+                [disabled]="ocupado"
+                [attr.aria-busy]="devolviendoId === prestamo.id"
+                [attr.aria-label]="'Devolver ' + prestamo.titulo"
+                (click)="devolverPrestamo(prestamo, $event)">
+                {{ devolviendoId === prestamo.id ? 'Devolviendo…' : 'Devolver libro' }}
+              </ion-button>
+
+            </ion-item>
+
+          } @empty {
+
+            <div class="loans-empty">
+              <h3>No tienes préstamos activos</h3>
+              <p>Puedes registrar un préstamo desde Buscar.</p>
             </div>
 
-            <ion-label>
-              <h3>{{ prestamo.titulo }}</h3>
-              <p>{{ prestamo.autor }}</p>
+          }
 
-              <p class="loan-date">
-                Fecha: {{ prestamo.fecha }}
-              </p>
+        </ion-list>
 
-              <ion-badge
-                [color]="prestamo.estado === 'Activo' ? 'success' : 'warning'">
-                {{ prestamo.estado }}
-              </ion-badge>
-            </ion-label>
+      </section>
 
-          </ion-item>
+      @if (historialPrestamos.length > 0) {
 
-        }
+        <section class="loans-history-section">
 
-      </ion-list>
+          <div class="section-heading">
+            <h3>Historial de préstamos</h3>
+            <span>{{ historialPrestamos.length }} registros</span>
+          </div>
 
-    </section>
+          <ion-list class="loans-list">
 
-    <!-- Actualización -->
+            @for (prestamo of historialPrestamos; track prestamo.id) {
+
+              <ion-item lines="none" class="loan-item">
+
+                <div class="book-mini-cover">
+                  <span>BOOK</span>
+                  <strong>{{ prestamo.titulo }}</strong>
+                </div>
+
+                <ion-label>
+                  <h3>{{ prestamo.titulo }}</h3>
+                  <p>{{ prestamo.autor }}</p>
+                  <p class="loan-date">Préstamo: {{ prestamo.fecha }}</p>
+
+                  @if (prestamo.fechaDevolucion) {
+                    <p class="loan-date">
+                      Devolución: {{ prestamo.fechaDevolucion | date:'dd/MM/yyyy HH:mm' }}
+                    </p>
+                  }
+
+                  <ion-badge color="medium">{{ prestamo.estado }}</ion-badge>
+                </ion-label>
+
+              </ion-item>
+
+            }
+
+          </ion-list>
+
+        </section>
+
+      }
+
+    }
+
     <footer class="loans-footer">
-      <p>Última actualización: {{ ultimaActualizacion | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+      @if (ultimaActualizacion) {
+        <p>Última actualización: {{ ultimaActualizacion | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+      }
       <p>Desliza hacia abajo para actualizar tus préstamos.</p>
+      <p>Los libros devueltos permanecen en tu historial.</p>
     </footer>
 
   </main>

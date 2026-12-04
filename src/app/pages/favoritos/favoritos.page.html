@@ -1,6 +1,4 @@
-
 <ion-content [fullscreen]="true" class="favorites-content">
-
   <main class="favorites-page">
 
     <section class="favorites-intro">
@@ -11,16 +9,14 @@
 
     <ion-card class="favorites-summary">
       <ion-card-header>
-        <ion-card-title>Libros guardados</ion-card-title>
+        <ion-card-title>Libros favoritos</ion-card-title>
       </ion-card-header>
-
       <ion-card-content>
         <div class="summary-content">
           <div>
-            <strong>{{ libros.length }}</strong>
+            <strong>{{ cargandoFavoritos || !favoritosCargados ? '—' : libros.length }}</strong>
             <span>libros en tu colección</span>
           </div>
-
           <div class="summary-mark" aria-hidden="true">
             <span></span>
             <span></span>
@@ -30,78 +26,141 @@
       </ion-card-content>
     </ion-card>
 
-    <section class="favorites-list-section">
-
+    <section class="favorites-list-section" [attr.aria-busy]="cargandoFavoritos">
       <div class="section-heading">
         <h3>Tu lista de favoritos</h3>
         <span>Desliza para eliminar</span>
       </div>
 
-      <ion-list class="favorites-list">
-
-        @for (libro of libros; track libro.titulo) {
-
-          <ion-item-sliding>
-
-            <ion-item lines="none" class="favorite-item">
-
-              <div
-                class="book-mini-cover"
-                [style.transform]="'scale(' + libro.zoom + ')'"
-                [class.zoomed]="libro.zoom > 1"
-                (touchstart)="iniciarZoom($event, libro)"
-                (touchmove)="actualizarZoom($event, libro)"
-                (touchend)="finalizarZoom()"
-                (touchcancel)="finalizarZoom()"
-                aria-label="Pellizca con dos dedos para ampliar la portada">
-
-                <span>BOOK</span>
-                <strong>{{ libro.titulo }}</strong>
-              </div>
-
-              <ion-label>
-                <h3>{{ libro.titulo }}</h3>
-                <p>{{ libro.autor }}</p>
-                <span class="book-category">{{ libro.categoria }}</span>
-              </ion-label>
-
-            </ion-item>
-
-            <ion-item-options side="end">
-              <ion-item-option
-                color="danger"
-                (click)="eliminarFavorito(libro.titulo)">
-                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-              </ion-item-option>
-            </ion-item-options>
-
-          </ion-item-sliding>
-
-        } @empty {
-
-          <div class="empty-favorites">
-            <div class="empty-mark" aria-hidden="true">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-
-            <h3>Aún no tienes favoritos</h3>
-            <p>Cuando guardes un libro, aparecerá aquí.</p>
-          </div>
-
+      @if (cargandoFavoritos) {
+        <div class="favorites-loading" role="status">
+          <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+          <p>Cargando tus favoritos…</p>
+        </div>
+      } @else if (!favoritosCargados) {
+        <div class="favorites-load-error">
+          <p role="alert">{{ errorCarga || 'No se pudieron cargar tus favoritos.' }}</p>
+          <ion-button
+            type="button"
+            fill="outline"
+            size="small"
+            class="offline-button"
+            [disabled]="ocupado"
+            (click)="cargarFavoritos()">
+            Reintentar
+          </ion-button>
+        </div>
+      } @else {
+        @if (errorCarga) {
+          <p class="favorites-load-error" role="alert">{{ errorCarga }}</p>
         }
 
-      </ion-list>
+        <ion-list class="favorites-list">
+          @for (libro of libros; track claveFavorito(libro)) {
+            <ion-item-sliding>
+              <ion-item lines="none" class="favorite-item">
+                <div
+                  class="book-mini-cover"
+                  [style.transform]="'scale(' + libro.zoom + ')'"
+                  [class.zoomed]="libro.zoom > 1"
+                  (touchstart)="iniciarZoom($event, libro)"
+                  (touchmove)="actualizarZoom($event, libro)"
+                  (touchend)="finalizarZoom()"
+                  (touchcancel)="finalizarZoom()"
+                  aria-label="Pellizca con dos dedos para ampliar la portada">
+                  <span>BOOK</span>
+                  <strong>{{ libro.titulo }}</strong>
+                </div>
+
+                <ion-label>
+                  <h3>{{ libro.titulo }}</h3>
+                  <p>{{ libro.autor }}</p>
+                  <span class="book-category">{{ libro.categoria }}</span>
+                  @if (estaGuardado(libro)) {
+                    <p class="offline-available">Disponible sin conexión</p>
+                  }
+                  @if (mensajes[claveFavorito(libro)]) {
+                    <p class="book-feedback" role="status" aria-live="polite">
+                      {{ mensajes[claveFavorito(libro)] }}
+                    </p>
+                  }
+                </ion-label>
+
+                <div slot="end" class="book-actions">
+                  <ion-button
+                    type="button"
+                    fill="outline"
+                    size="small"
+                    class="offline-button"
+                    [disabled]="ocupado"
+                    [attr.aria-busy]="operandoClave === claveFavorito(libro)"
+                    [attr.aria-label]="(estaGuardado(libro) ? 'Quitar descarga de ' : 'Guardar sin conexión: ') + libro.titulo"
+                    (click)="cambiarDescarga(libro, $event)">
+                    @if (operandoClave === claveFavorito(libro)) {
+                      {{ accionOffline === 'quitar' ? 'Quitando…' : 'Guardando…' }}
+                    } @else {
+                      {{ estaGuardado(libro) ? 'Quitar descarga' : 'Guardar' }}
+                    }
+                  </ion-button>
+
+                  @if (estaGuardado(libro)) {
+                    <ion-button
+                      type="button"
+                      fill="clear"
+                      size="small"
+                      class="view-button"
+                      [disabled]="ocupado"
+                      [attr.aria-expanded]="fichaAbiertaClave === claveFavorito(libro)"
+                      [attr.aria-label]="'Ver ficha guardada de ' + libro.titulo"
+                      (click)="alternarFicha(libro, $event)">
+                      {{ fichaAbiertaClave === claveFavorito(libro) ? 'Cerrar ficha' : 'Ver ficha' }}
+                    </ion-button>
+                  }
+                </div>
+              </ion-item>
+
+              <ion-item-options side="end">
+                <ion-item-option
+                  color="danger"
+                  [disabled]="ocupado"
+                  [attr.aria-busy]="eliminandoClave === claveFavorito(libro)"
+                  [attr.aria-label]="'Eliminar ' + libro.titulo + ' de favoritos'"
+                  (click)="eliminarFavorito(libro, $event)">
+                  <ion-icon name="trash-outline" slot="icon-only" aria-hidden="true"></ion-icon>
+                </ion-item-option>
+              </ion-item-options>
+            </ion-item-sliding>
+
+            @if (fichaVisible(libro); as ficha) {
+              <section class="offline-detail" aria-label="Ficha guardada sin conexión">
+                <h4>Ficha guardada en este dispositivo</h4>
+                <p><strong>Título:</strong> {{ ficha.titulo }}</p>
+                <p><strong>Autor:</strong> {{ ficha.autor }}</p>
+                <p><strong>Categoría:</strong> {{ ficha.categoria }}</p>
+              </section>
+            }
+          } @empty {
+            <div class="empty-favorites">
+              <div class="empty-mark" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <h3>Aún no tienes favoritos</h3>
+              <p>Agrega libros desde Buscar para verlos aquí.</p>
+            </div>
+          }
+        </ion-list>
+      }
     </section>
 
     <footer class="favorites-footer">
       <p>
         Desliza un libro hacia la izquierda para quitarlo de favoritos.
         Pellizca la portada con dos dedos para ampliarla.
+        Guarda cada ficha para consultarla sin conexión. Quitar la descarga
+        conserva el libro en tus favoritos.
       </p>
     </footer>
-
   </main>
-
 </ion-content>

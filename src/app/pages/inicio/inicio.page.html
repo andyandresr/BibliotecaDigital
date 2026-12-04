@@ -1,17 +1,64 @@
-
 <ion-content [fullscreen]="true" class="home-content">
-
   <main class="home-page">
 
     <header class="home-header">
-      <ion-button
-        fill="clear"
-        class="notification-button"
-        aria-label="Notificaciones"
-      >
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
+      <div class="header-actions">
+        <app-network-status />
+
+        <ion-button
+          fill="clear"
+          class="notification-button"
+          aria-label="Notificaciones"
+        >
+          <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
+        </ion-button>
+      </div>
     </header>
+
+    @if (estadoConexion$ | async; as estado) {
+      @if (!estado.connected) {
+        <section class="offline-notice" role="status" aria-live="polite">
+          <span class="offline-notice-dot" aria-hidden="true"></span>
+          <div>
+            <strong>Estás sin conexión</strong>
+            <p>Puedes seguir usando BookShelf. Tus datos se guardarán localmente.</p>
+          </div>
+        </section>
+      }
+    }
+
+    @if (estadoSincronizacion$ | async; as sync) {
+      @if (sync.pendientes > 0 || sync.confirmadas > 0 || sync.error) {
+        <section
+          class="sync-notice"
+          [class.sync-complete]="sync.pendientes === 0 && sync.confirmadas > 0 && !sync.error && !sync.sincronizando"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="sync-dot" aria-hidden="true"></span>
+          <div>
+            @if (sync.sincronizando) {
+              <strong>Sincronizando datos</strong>
+              <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'operación pendiente' : 'operaciones pendientes' }}.</p>
+            } @else if (sync.pendientes > 0) {
+              <strong>Sincronización pendiente</strong>
+              <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'operación guardada' : 'operaciones guardadas' }} localmente.</p>
+              @if (sync.error && sync.conectado) {
+                <p>{{ sync.error }}</p>
+              } @else if (!sync.conectado) {
+                <p>Se enviarán al recuperar la conexión.</p>
+              }
+            } @else if (sync.error) {
+              <strong>No se pudo consultar la sincronización</strong>
+              <p>{{ sync.error }}</p>
+            } @else {
+              <strong>Sincronización completada</strong>
+              <p>{{ sync.confirmadas }} {{ sync.confirmadas === 1 ? 'operación confirmada' : 'operaciones confirmadas' }} por la API de pruebas.</p>
+            }
+          </div>
+        </section>
+      }
+    }
 
     <section class="greeting">
       <span class="eyebrow">TU BIBLIOTECA DIGITAL</span>
@@ -21,7 +68,10 @@
 
     <section class="search-section">
       <ion-searchbar
+        [ngModel]="termino"
+        (ngModelChange)="actualizarBusqueda($event)"
         placeholder="Buscar libros o autores..."
+        aria-label="Buscar libros por título o autor"
         animated="true"
         class="book-search"
       ></ion-searchbar>
@@ -32,203 +82,100 @@
         <h3>Explora categorías</h3>
       </div>
 
-      <div class="categories">
-        <ion-chip class="category-chip selected">Todos</ion-chip>
-        <ion-chip class="category-chip">Novelas</ion-chip>
-        <ion-chip class="category-chip">Ciencia</ion-chip>
-        <ion-chip class="category-chip">Historia</ion-chip>
+      <div class="categories" role="group" aria-label="Filtrar por categoría">
+        @for (categoria of categorias; track categoria.valor) {
+          <ion-chip
+            class="category-chip"
+            role="button"
+            tabindex="0"
+            [class.selected]="categoriaSeleccionada === categoria.valor"
+            [attr.aria-pressed]="categoriaSeleccionada === categoria.valor"
+            (click)="seleccionarCategoria(categoria.valor)"
+            (keydown.enter)="seleccionarCategoria(categoria.valor, $event)"
+            (keydown.space)="seleccionarCategoria(categoria.valor, $event)"
+          >
+            {{ categoria.etiqueta }}
+          </ion-chip>
+        }
       </div>
     </section>
 
     <section class="books-section">
       <div class="section-heading">
         <div>
-          <span class="eyebrow">SELECCIÓN ESPECIAL</span>
-          <h3>Libros destacados</h3>
+          <span class="eyebrow">BIBLIOTECA BOOKSHELF</span>
+          <h3>{{ tituloLista }}</h3>
         </div>
 
         <a routerLink="/tabs/buscar">Ver todos</a>
       </div>
 
+      <p class="results-count" role="status" aria-live="polite">
+        {{ librosFiltrados.length }}
+        {{ librosFiltrados.length === 1 ? 'libro encontrado' : 'libros encontrados' }}
+      </p>
+
       <div class="books-grid">
-
-        <!-- Libro 1 -->
-        <ion-card
-          class="book-card"
-          (touchstart)="iniciarLongPress($event, 'El principito')"
-          (touchmove)="cancelarPorMovimiento($event)"
-          (touchend)="cancelarLongPress()"
-          (touchcancel)="cancelarLongPress()"
-        >
-          <div class="book-cover cover-principito">
-            <span class="cover-author">ANTOINE DE SAINT-EXUPÉRY</span>
-            <div class="cover-title">
-              <span>El</span>
-              <strong>principito</strong>
+        @for (libro of librosFiltrados; track libro.id) {
+          <ion-card
+            class="book-card"
+            tabindex="0"
+            role="group"
+            [attr.aria-label]="libro.titulo + '. Pulsa Intro para ver sus opciones.'"
+            (touchstart)="iniciarLongPress($event, libro.id)"
+            (touchmove)="cancelarPorMovimiento($event)"
+            (touchend)="cancelarLongPress()"
+            (touchcancel)="cancelarLongPress()"
+            (keydown.enter)="abrirMenuConTeclado($event, libro.id)"
+            (keydown.space)="abrirMenuConTeclado($event, libro.id)"
+            (keydown.escape)="cerrarMenu()"
+          >
+            <div [class]="'book-cover ' + (libro.estiloPortada || libro.colorPortada)">
+              <span class="cover-author">{{ libro.autor }}</span>
+              <div class="cover-title">
+                @if (libro.id === 'el-principito') {
+                  <span>El</span>
+                  <strong>principito</strong>
+                } @else {
+                  <strong>{{ libro.titulo }}</strong>
+                }
+              </div>
+              <span class="cover-decoration" aria-hidden="true">✦</span>
             </div>
-            <span class="cover-decoration">✦</span>
+
+            <ion-card-content>
+              <h4>{{ libro.titulo }}</h4>
+              <p>{{ libro.autor }}</p>
+              <span class="book-category">{{ libro.categoria }}</span>
+            </ion-card-content>
+
+            @if (menuAbiertoPara === libro.id) {
+              <div class="contextual-menu" (touchstart)="$event.stopPropagation()">
+                <strong>{{ libro.titulo }}</strong>
+                <ion-button
+                  size="small"
+                  expand="block"
+                  (click)="verDetalles(libro.titulo, libro.autor, libro.categoria)"
+                >
+                  Ver detalles
+                </ion-button>
+                <ion-button
+                  size="small"
+                  fill="clear"
+                  expand="block"
+                  (click)="cerrarMenu()"
+                >
+                  Cerrar
+                </ion-button>
+              </div>
+            }
+          </ion-card>
+        } @empty {
+          <div class="empty-results">
+            <h3>No encontramos libros</h3>
+            <p>Prueba con otro título, autor o categoría.</p>
           </div>
-
-          <ion-card-content>
-            <h4>El principito</h4>
-            <p>Antoine de Saint-Exupéry</p>
-            <span class="book-category">Literatura</span>
-          </ion-card-content>
-
-          @if (menuAbiertoPara === 'El principito') {
-            <div class="contextual-menu">
-              <strong>El principito</strong>
-              <ion-button
-                size="small"
-                expand="block"
-                (click)="verDetalles('El principito', 'Antoine de Saint-Exupéry', 'Literatura')"
-              >
-                Ver detalles
-              </ion-button>
-              <ion-button
-                size="small"
-                fill="clear"
-                expand="block"
-                (click)="cerrarMenu()"
-              >
-                Cerrar
-              </ion-button>
-            </div>
-          }
-        </ion-card>
-
-        <!-- Libro 2 -->
-        <ion-card
-          class="book-card"
-          (touchstart)="iniciarLongPress($event, 'Orgullo y prejuicio')"
-          (touchmove)="cancelarPorMovimiento($event)"
-          (touchend)="cancelarLongPress()"
-          (touchcancel)="cancelarLongPress()"
-        >
-          <div class="book-cover cover-orgullo">
-            <span class="cover-author">JANE AUSTEN</span>
-            <div class="cover-title">
-              <strong>Orgullo y prejuicio</strong>
-            </div>
-            <span class="cover-decoration">✦</span>
-          </div>
-
-          <ion-card-content>
-            <h4>Orgullo y prejuicio</h4>
-            <p>Jane Austen</p>
-            <span class="book-category">Romance</span>
-          </ion-card-content>
-
-          @if (menuAbiertoPara === 'Orgullo y prejuicio') {
-            <div class="contextual-menu">
-              <strong>Orgullo y prejuicio</strong>
-              <ion-button
-                size="small"
-                expand="block"
-                (click)="verDetalles('Orgullo y prejuicio', 'Jane Austen', 'Romance')"
-              >
-                Ver detalles
-              </ion-button>
-              <ion-button
-                size="small"
-                fill="clear"
-                expand="block"
-                (click)="cerrarMenu()"
-              >
-                Cerrar
-              </ion-button>
-            </div>
-          }
-        </ion-card>
-
-        <!-- Libro 3 -->
-        <ion-card
-          class="book-card"
-          (touchstart)="iniciarLongPress($event, 'El retrato de Dorian Gray')"
-          (touchmove)="cancelarPorMovimiento($event)"
-          (touchend)="cancelarLongPress()"
-          (touchcancel)="cancelarLongPress()"
-        >
-          <div class="book-cover cover-dorian">
-            <span class="cover-author">OSCAR WILDE</span>
-            <div class="cover-title">
-              <strong>El retrato de Dorian Gray</strong>
-            </div>
-            <span class="cover-decoration">✦</span>
-          </div>
-
-          <ion-card-content>
-            <h4>El retrato de Dorian Gray</h4>
-            <p>Oscar Wilde</p>
-            <span class="book-category">Clásicos</span>
-          </ion-card-content>
-
-          @if (menuAbiertoPara === 'El retrato de Dorian Gray') {
-            <div class="contextual-menu">
-              <strong>El retrato de Dorian Gray</strong>
-              <ion-button
-                size="small"
-                expand="block"
-                (click)="verDetalles('El retrato de Dorian Gray', 'Oscar Wilde', 'Clásicos')"
-              >
-                Ver detalles
-              </ion-button>
-              <ion-button
-                size="small"
-                fill="clear"
-                expand="block"
-                (click)="cerrarMenu()"
-              >
-                Cerrar
-              </ion-button>
-            </div>
-          }
-        </ion-card>
-
-        <!-- Libro 4 -->
-        <ion-card
-          class="book-card"
-          (touchstart)="iniciarLongPress($event, 'Sherlock Holmes')"
-          (touchmove)="cancelarPorMovimiento($event)"
-          (touchend)="cancelarLongPress()"
-          (touchcancel)="cancelarLongPress()"
-        >
-          <div class="book-cover cover-sherlock">
-            <span class="cover-author">ARTHUR CONAN DOYLE</span>
-            <div class="cover-title">
-              <strong>Sherlock Holmes</strong>
-            </div>
-            <span class="cover-decoration">✦</span>
-          </div>
-
-          <ion-card-content>
-            <h4>Sherlock Holmes</h4>
-            <p>Arthur Conan Doyle</p>
-            <span class="book-category">Misterio</span>
-          </ion-card-content>
-
-          @if (menuAbiertoPara === 'Sherlock Holmes') {
-            <div class="contextual-menu">
-              <strong>Sherlock Holmes</strong>
-              <ion-button
-                size="small"
-                expand="block"
-                (click)="verDetalles('Sherlock Holmes', 'Arthur Conan Doyle', 'Misterio')"
-              >
-                Ver detalles
-              </ion-button>
-              <ion-button
-                size="small"
-                fill="clear"
-                expand="block"
-                (click)="cerrarMenu()"
-              >
-                Cerrar
-              </ion-button>
-            </div>
-          }
-        </ion-card>
-
+        }
       </div>
     </section>
 
@@ -248,5 +195,4 @@
     </section>
 
   </main>
-
 </ion-content>

@@ -1,0 +1,37 @@
+.network-indicator {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(23, 50, 77, 0.08);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.network-indicator.online {
+  background: #e1ede7;
+  color: #2f7c78;
+}
+
+.network-indicator.online .status-dot {
+  background: #2f7c78;
+}
+
+.network-indicator.offline {
+  background: #fff0e8;
+  color: #a94f27;
+}
+
+.network-indicator.offline .status-dot {
+  background: #dc7544;
+}
