@@ -81,7 +81,7 @@
                   }
                   @if (descargaPendiente(libro)) {
                     <p class="book-feedback" role="status" aria-live="polite">
-                      Ficha en espera. Se podrá consultar cuando la API confirme el guardado.
+                      La descarga se iniciará cuando recuperes la conexión a internet.
                     </p>
                   }
                   @if (mensajes[claveFavorito(libro)]) {
@@ -99,14 +99,14 @@
                     class="offline-button"
                     [disabled]="ocupado || descargaPendiente(libro)"
                     [attr.aria-busy]="operandoClave === claveFavorito(libro)"
-                    [attr.aria-label]="(descargaPendiente(libro) ? 'Ficha pendiente: ' : estaGuardado(libro) ? 'Quitar descarga de ' : 'Guardar sin conexión: ') + libro.titulo"
+                    [attr.aria-label]="(descargaPendiente(libro) ? 'Ficha pendiente: ' : estaGuardado(libro) ? 'Quitar descarga de ' : 'Descargar ficha: ') + libro.titulo"
                     (click)="cambiarDescarga(libro, $event)">
                     @if (operandoClave === claveFavorito(libro)) {
                       {{ accionOffline === 'quitar' ? 'Quitando…' : 'Solicitando…' }}
                     } @else if (descargaPendiente(libro)) {
                       En espera
                     } @else {
-                      {{ estaGuardado(libro) ? 'Quitar descarga' : 'Guardar' }}
+                      {{ estaGuardado(libro) ? 'Quitar descarga' : 'Descargar' }}
                     }
                   </ion-button>
 
@@ -165,7 +165,7 @@
       <p>
         Desliza un libro hacia la izquierda para quitarlo de favoritos.
         Pellizca la portada con dos dedos para ampliarla.
-        Guarda cada ficha para consultarla sin conexión. Quitar la descarga
+        Descarga cada ficha para consultarla sin conexión. Quitar la descarga
         conserva el libro en tus favoritos.
       </p>
     </footer>

@@ -35,7 +35,7 @@ describe('BuscarPage', () => {
     const vista = fixture.nativeElement as HTMLElement;
     expect(component.esFavorito(libro)).toBe(false);
     expect(component.tienePrestamo(libro)).toBe(false);
-    expect(vista.textContent).toContain('El favorito y el préstamo aparecerán cuando la API los confirme.');
+    expect(vista.textContent).toContain('El favorito y el préstamo aparecerán cuando se complete la sincronización.');
     expect(
       vista.querySelector('ion-button[aria-label="Favorito pendiente: El origen de las especies"]'),
     ).not.toBeNull();

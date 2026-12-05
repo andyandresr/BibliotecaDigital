@@ -28,11 +28,16 @@ describe('FavoritosPage', () => {
     const libro = component.libros.find((item) => item.libroId === 'el-principito');
     if (!libro) throw new Error('Falta el libro de prueba');
 
+    fixture.detectChanges();
+    const antes = fixture.nativeElement as HTMLElement;
+    const boton = antes.querySelector('ion-button[aria-label="Descargar ficha: El principito"]');
+    expect(boton?.textContent?.trim()).toBe('Descargar');
+
     await component.cambiarDescarga(libro, new Event('click'));
     fixture.detectChanges();
     const vista = fixture.nativeElement as HTMLElement;
     expect(component.estaGuardado(libro)).toBe(false);
-    expect(vista.textContent).toContain('Ficha en espera.');
+    expect(vista.textContent).toContain('La descarga se iniciará cuando recuperes la conexión a internet.');
     expect(vista.querySelector('ion-button[aria-label="Ver ficha guardada de El principito"]')).toBeNull();
 
     const almacenamiento = TestBed.inject(OfflineStorageService);

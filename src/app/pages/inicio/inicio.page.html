@@ -37,21 +37,21 @@
             <div>
               @if (sync.sincronizando) {
                 <strong>Sincronizando datos</strong>
-                <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'operación pendiente' : 'operaciones pendientes' }}.</p>
+                <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'transacción pendiente de sincronizar' : 'transacciones pendientes de sincronizar' }}.</p>
               } @else if (sync.pendientes > 0) {
                 <strong>Sincronización pendiente</strong>
-                <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'operación pendiente' : 'operaciones pendientes' }}.</p>
+                <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'transacción pendiente de sincronizar' : 'transacciones pendientes de sincronizar' }}.</p>
                 @if (sync.error && sync.conectado) {
-                  <p>{{ sync.error }}</p>
+                  <p>Intentaremos sincronizar de nuevo cuando sea posible.</p>
                 } @else if (!sync.conectado) {
-                  <p>Se enviarán al recuperar la conexión.</p>
+                  <p>{{ sync.pendientes === 1 ? 'Se sincronizará' : 'Se sincronizarán' }} cuando recuperes la conexión a internet.</p>
                 }
               } @else if (sync.error) {
                 <strong>No se pudo consultar la sincronización</strong>
                 <p>{{ sync.error }}</p>
               } @else {
                 <strong>Sincronización completada</strong>
-                <p>{{ recientes }} {{ recientes === 1 ? 'operación confirmada' : 'operaciones confirmadas' }} por la API de pruebas.</p>
+                <p>{{ recientes }} {{ recientes === 1 ? 'operación confirmada' : 'operaciones confirmadas' }}</p>
               }
             </div>
           </section>

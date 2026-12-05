@@ -156,10 +156,10 @@
             @if (favoritoPendiente(libro) || prestamoPendiente(libro)) {
               <p class="book-feedback" role="status" aria-live="polite">
                 {{ favoritoPendiente(libro) && prestamoPendiente(libro)
-                  ? 'El favorito y el préstamo aparecerán cuando la API los confirme.'
+                  ? 'El favorito y el préstamo aparecerán cuando se complete la sincronización.'
                   : favoritoPendiente(libro)
-                    ? 'El favorito aparecerá cuando la API lo confirme.'
-                    : 'El préstamo aparecerá cuando la API lo confirme.' }}
+                    ? 'El favorito aparecerá cuando se complete la sincronización.'
+                    : 'El préstamo aparecerá cuando se complete la sincronización.' }}
               </p>
             }
             @if (mensajes[libro.id]) {
