@@ -1,39 +1,28 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
-/* Menú contextual del gesto Long-press */
-.book-card {
-  position: relative;
-}
+import { provideStorageDePrueba } from '../../testing/storage-de-prueba';
 
-.contextual-menu {
-  position: absolute;
-  z-index: 20;
-  top: 50%;
-  left: 12px;
-  right: 12px;
-  transform: translateY(-50%);
+import { InicioPage } from './inicio.page';
 
-  padding: 14px;
-  border: 1px solid rgba(23, 50, 77, 0.12);
-  border-radius: 12px;
+describe('InicioPage', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideStorageDePrueba()],
+    });
+  });
 
-  background: #f7f4ed;
-  box-shadow: 0 5px 18px rgba(23, 50, 77, 0.22);
+  it('muestra la biblioteca al abrir Inicio', () => {
+    const fixture = TestBed.createComponent(InicioPage);
+    fixture.detectChanges();
 
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Hola, lector');
+  });
 
-  strong {
-    color: #17324d;
-    font-size: 14px;
-    text-align: center;
-    margin-bottom: 4px;
-  }
+  it('encuentra libros por autor aunque la búsqueda no tenga tildes', () => {
+    const inicio = TestBed.createComponent(InicioPage).componentInstance;
+    inicio.actualizarBusqueda('garcia marquez');
 
-  ion-button {
-    margin: 0;
-    --border-radius: 8px;
-    --color: #2f7c78;
-    font-size: 12px;
-  }
-}
+    expect(inicio.librosFiltrados.map(({ titulo }) => titulo)).toEqual(['Cien años de soledad']);
+  });
+});
