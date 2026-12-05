@@ -35,3 +35,27 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
+
+/* Reserve a non-overlapping header for network status on every route. */
+.bookshelf-app {
+  --bookshelf-safe-top: var(--ion-safe-area-top, env(safe-area-inset-top, 0px));
+  --bookshelf-connection-bar-size: calc(var(--bookshelf-safe-top) + 42px);
+}
+
+.bookshelf-app > .bookshelf-connection-bar {
+  box-sizing: border-box;
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: var(--bookshelf-connection-bar-size);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-block-start: var(--bookshelf-safe-top);
+  padding-inline-end: max(18px, env(safe-area-inset-right, 0px));
+  background: #f7f4ed;
+}
+
+.bookshelf-app > .bookshelf-shell {
+  top: var(--bookshelf-connection-bar-size);
+  --ion-safe-area-top: 0px;
+}

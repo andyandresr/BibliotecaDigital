@@ -18,7 +18,7 @@ import type { Libro } from '../../core/models/libro.model';
 import { LibroService } from '../../core/services/libro.service';
 import { SincronizacionService } from '../../core/services/sincronizacion.service';
 import { NetworkService } from '../../core/services/network.service';
-import { NetworkStatusComponent } from '../../shared/components/network-status/network-status.component';
+import { AvisoSincronizacionInicioService } from './aviso-sincronizacion-inicio.service';
 
 @Component({
   selector: 'app-inicio',
@@ -35,13 +35,13 @@ import { NetworkStatusComponent } from '../../shared/components/network-status/n
     IonCardContent,
     IonButton,
     IonIcon,
-    RouterLink,
-    NetworkStatusComponent
+    RouterLink
   ]
 })
 export class InicioPage implements OnDestroy {
   readonly estadoConexion$ = this.networkService.estado$;
   readonly estadoSincronizacion$ = this.sincronizacionService.estado$;
+  readonly confirmacionesRecientes$ = this.avisoSincronizacionInicio.confirmacionesRecientes$;
   termino = '';
   categoriaSeleccionada = 'Todos';
   menuAbiertoPara: string | null = null;
@@ -63,7 +63,8 @@ export class InicioPage implements OnDestroy {
     private readonly libroService: LibroService,
     private readonly changeDetector: ChangeDetectorRef,
     private readonly networkService: NetworkService,
-    private readonly sincronizacionService: SincronizacionService
+    private readonly sincronizacionService: SincronizacionService,
+    private readonly avisoSincronizacionInicio: AvisoSincronizacionInicioService
   ) {
     this.libros = this.libroService.obtenerLibros();
     addIcons({ notificationsOutline });

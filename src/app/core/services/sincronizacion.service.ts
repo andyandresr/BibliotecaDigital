@@ -16,6 +16,7 @@ export class SincronizacionService implements OnDestroy {
     conectado: false,
     pendientes: 0,
     confirmadas: 0,
+    confirmadasEnSesion: 0,
     sincronizando: false,
     error: ''
   });
@@ -103,6 +104,7 @@ export class SincronizacionService implements OnDestroy {
 
         const recibidoEn = await this.enviar(operacion);
         await this.offlineStorage.confirmarOperacion(operacion.id, recibidoEn);
+        this.publicar({ confirmadasEnSesion: this.estadoSubject.value.confirmadasEnSesion + 1 });
       }
     } catch (error) {
       fallo = true;
@@ -122,7 +124,13 @@ export class SincronizacionService implements OnDestroy {
     const respuesta = await CapacitorHttp.post({
       url: this.url,
       headers: { 'Content-Type': 'application/json' },
-      data: operacion,
+      data: {
+        id: operacion.id,
+        tipo: operacion.tipo,
+        accion: operacion.accion,
+        fecha: operacion.fecha,
+        datos: operacion.datos
+      },
       connectTimeout: 5000,
       readTimeout: 8000,
       disableRedirects: true,

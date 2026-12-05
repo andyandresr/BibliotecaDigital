@@ -3,8 +3,6 @@
 
     <header class="home-header">
       <div class="header-actions">
-        <app-network-status />
-
         <ion-button
           fill="clear"
           class="notification-button"
@@ -21,44 +19,45 @@
           <span class="offline-notice-dot" aria-hidden="true"></span>
           <div>
             <strong>Estás sin conexión</strong>
-            <p>Puedes seguir usando BookShelf. Tus datos se guardarán localmente.</p>
+            <p>Puedes seguir usando BookShelf. Tus solicitudes se guardan localmente y se enviarán al recuperar la conexión.</p>
           </div>
         </section>
       }
     }
 
-    @if (estadoSincronizacion$ | async; as sync) {
-      @if (sync.pendientes > 0 || sync.confirmadas > 0 || sync.error) {
-        <section
-          class="sync-notice"
-          [class.sync-complete]="sync.pendientes === 0 && sync.confirmadas > 0 && !sync.error && !sync.sincronizando"
-          role="status"
-          aria-live="polite"
-        >
-          <span class="sync-dot" aria-hidden="true"></span>
-          <div>
-            @if (sync.sincronizando) {
-              <strong>Sincronizando datos</strong>
-              <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'operación pendiente' : 'operaciones pendientes' }}.</p>
-            } @else if (sync.pendientes > 0) {
-              <strong>Sincronización pendiente</strong>
-              <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'operación guardada' : 'operaciones guardadas' }} localmente.</p>
-              @if (sync.error && sync.conectado) {
+    <div role="status" aria-live="polite" aria-atomic="true">
+      @if (estadoSincronizacion$ | async; as sync) {
+        @let recientes = (confirmacionesRecientes$ | async) ?? 0;
+        @if (sync.sincronizando || sync.pendientes > 0 || sync.error || recientes > 0) {
+          <section
+            class="sync-notice"
+            [class.sync-complete]="!sync.sincronizando && sync.pendientes === 0 && !sync.error && recientes > 0"
+          >
+            <span class="sync-dot" aria-hidden="true"></span>
+            <div>
+              @if (sync.sincronizando) {
+                <strong>Sincronizando datos</strong>
+                <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'operación pendiente' : 'operaciones pendientes' }}.</p>
+              } @else if (sync.pendientes > 0) {
+                <strong>Sincronización pendiente</strong>
+                <p>{{ sync.pendientes }} {{ sync.pendientes === 1 ? 'operación pendiente' : 'operaciones pendientes' }}.</p>
+                @if (sync.error && sync.conectado) {
+                  <p>{{ sync.error }}</p>
+                } @else if (!sync.conectado) {
+                  <p>Se enviarán al recuperar la conexión.</p>
+                }
+              } @else if (sync.error) {
+                <strong>No se pudo consultar la sincronización</strong>
                 <p>{{ sync.error }}</p>
-              } @else if (!sync.conectado) {
-                <p>Se enviarán al recuperar la conexión.</p>
+              } @else {
+                <strong>Sincronización completada</strong>
+                <p>{{ recientes }} {{ recientes === 1 ? 'operación confirmada' : 'operaciones confirmadas' }} por la API de pruebas.</p>
               }
-            } @else if (sync.error) {
-              <strong>No se pudo consultar la sincronización</strong>
-              <p>{{ sync.error }}</p>
-            } @else {
-              <strong>Sincronización completada</strong>
-              <p>{{ sync.confirmadas }} {{ sync.confirmadas === 1 ? 'operación confirmada' : 'operaciones confirmadas' }} por la API de pruebas.</p>
-            }
-          </div>
-        </section>
+            </div>
+          </section>
+        }
       }
-    }
+    </div>
 
     <section class="greeting">
       <span class="eyebrow">TU BIBLIOTECA DIGITAL</span>

@@ -1,5 +1,5 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { Injectable, type OnDestroy } from '@angular/core';
+import { BehaviorSubject, type Subscription } from 'rxjs';
 import type { Libro } from '../models/libro.model';
 import type {
   EstadoBibliotecaPersonal,
@@ -7,19 +7,20 @@ import type {
   PrestamoGuardado
 } from '../models/biblioteca-personal.model';
 import { LibroService } from './libro.service';
-import { NetworkService } from './network.service';
+import type { RegistroSincronizacion, TipoColeccion } from '../models/sincronizacion.model';
 import { OfflineStorageService } from './offline-storage.service';
 
 @Injectable({
   providedIn: 'root'
 })
-export class BibliotecaPersonalService {
+export class BibliotecaPersonalService implements OnDestroy {
 
   private readonly estadoSubject =
     new BehaviorSubject<EstadoBibliotecaPersonal>({
       favoritos: [],
       prestamos: [],
       descargas: [],
+      solicitudes: [],
       cargando: false,
       cargado: false,
       error: ''
@@ -30,12 +31,20 @@ export class BibliotecaPersonalService {
   private inicializacion: Promise<void> | null = null;
   private cola: Promise<void> = Promise.resolve();
   private secuenciaId = 0;
+  private readonly registroSubscription: Subscription;
 
   constructor(
     private readonly offlineStorage: OfflineStorageService,
-    private readonly libroService: LibroService,
-    private readonly networkService: NetworkService
-  ) {}
+    private readonly libroService: LibroService
+  ) {
+    this.registroSubscription = this.offlineStorage.registro$.subscribe(registro => {
+      if (registro && this.estadoActual.cargado) this.publicar(this.vistaRegistro(registro));
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.registroSubscription.unsubscribe();
+  }
 
   get estadoActual(): EstadoBibliotecaPersonal {
     return this.estadoSubject.value;
@@ -105,93 +114,65 @@ export class BibliotecaPersonalService {
     return copia ? { ...copia } : undefined;
   }
 
+  solicitudPendiente(tipo: TipoColeccion, libroId: string): boolean {
+    return this.estadoActual.solicitudes.some(solicitud =>
+      solicitud.tipo === tipo && solicitud.libroId === libroId
+    );
+  }
+
   agregarFavorito(libro: Libro): Promise<void> {
     return this.ejecutarEnCola(async () => {
       const catalogo = this.exigirLibro(libro.id);
+      if (this.esFavorito(catalogo.id) || this.solicitudPendiente('favoritos', catalogo.id)) return;
 
-      if (this.esFavorito(catalogo.id)) {
-        return;
-      }
-
-      const favoritos: FavoritoGuardado[] = [
-        ...this.estadoActual.favoritos,
-        {
-          libroId: catalogo.id,
-          titulo: catalogo.titulo,
-          autor: catalogo.autor,
-          categoria: catalogo.categoria,
-          zoom: 1
-        }
-      ];
-
+      const favorito: FavoritoGuardado = {
+        libroId: catalogo.id,
+        titulo: catalogo.titulo,
+        autor: catalogo.autor,
+        categoria: catalogo.categoria,
+        zoom: 1
+      };
       await this.persistir(
-        () => this.offlineStorage.guardarCambio('favoritos', 'agregar', favoritos),
-        'No se pudo añadir el favorito. Inténtalo de nuevo.'
+        () => this.offlineStorage.guardarSolicitud('favoritos', 'agregar', catalogo.id, favorito),
+        'No se pudo poner el favorito en espera. Inténtalo de nuevo.'
       );
-
-      this.publicar({ favoritos });
     });
   }
 
   quitarFavorito(favorito: FavoritoGuardado): Promise<void> {
     return this.ejecutarEnCola(async () => {
       const clave = this.claveFavorito(favorito);
-      const favoritos = this.estadoActual.favoritos.filter(libro =>
-        this.claveFavorito(libro) !== clave
-      );
-
-      if (favoritos.length === this.estadoActual.favoritos.length) {
-        return;
-      }
-
       await this.persistir(
-        () => this.offlineStorage.guardarCambio('favoritos', 'quitar', favoritos),
+        () => this.offlineStorage.guardarCambio('favoritos', 'quitar', (actuales: FavoritoGuardado[]) => {
+          const restantes = actuales.filter(libro => this.claveFavorito(libro) !== clave);
+          return restantes.length === actuales.length ? actuales : restantes;
+        }),
         'No se pudo quitar el favorito. Inténtalo de nuevo.'
       );
-
-      this.publicar({ favoritos });
     });
   }
 
   guardarDescarga(libroId: string): Promise<void> {
     return this.ejecutarEnCola(async () => {
       const libro = this.exigirLibro(libroId);
-      const conectado = await this.networkService.verificarConexion();
-
-      if (!conectado) {
-        throw new Error('Necesitas conexión para guardar esta ficha.');
-      }
-
-      const descargas = [
-        ...this.estadoActual.descargas.filter(item => item.id !== libroId),
-        { ...libro }
-      ];
+      if (this.estaDescargado(libroId) || this.solicitudPendiente('descargas', libroId)) return;
 
       await this.persistir(
-        () => this.offlineStorage.guardarCambio('descargas', 'guardar', descargas),
-        'No se pudo guardar la ficha sin conexión. Inténtalo de nuevo.'
+        () => this.offlineStorage.guardarSolicitud('descargas', 'guardar', libroId, libro),
+        'No se pudo poner la ficha en espera. Inténtalo de nuevo.'
       );
-
-      this.publicar({ descargas });
     });
   }
 
   quitarDescarga(libroId: string): Promise<void> {
     return this.ejecutarEnCola(async () => {
-      const descargas = this.estadoActual.descargas.filter(libro =>
-        libro.id !== libroId
-      );
-
-      if (descargas.length === this.estadoActual.descargas.length) {
-        return;
-      }
-
       await this.persistir(
-        () => this.offlineStorage.guardarCambio('descargas', 'quitar', descargas),
+        () => this.offlineStorage.guardarCambio('descargas', 'quitar', (actuales: Libro[]) => {
+          const restantes = actuales.filter(libro => libro.id !== libroId);
+          return restantes.length === actuales.length ? actuales : restantes;
+        }),
         'No se pudo quitar la descarga. Inténtalo de nuevo.'
       );
-
-      this.publicar({ descargas });
     });
   }
 
@@ -203,6 +184,7 @@ export class BibliotecaPersonalService {
         throw new Error('Este libro no está disponible para préstamo.');
       }
 
+      if (this.solicitudPendiente('prestamos', catalogo.id)) return;
       if (this.tienePrestamoActivo(catalogo.id)) {
         throw new Error('Ya tienes un préstamo activo de este libro.');
       }
@@ -222,47 +204,28 @@ export class BibliotecaPersonalService {
         fechaRegistro: ahora.toISOString()
       };
 
-      const prestamos = [...this.estadoActual.prestamos, prestamo];
-
       await this.persistir(
-        () => this.offlineStorage.guardarCambio('prestamos', 'registrar', prestamos),
-        'No se pudo registrar el préstamo. Inténtalo de nuevo.'
+        () => this.offlineStorage.guardarSolicitud('prestamos', 'registrar', catalogo.id, prestamo),
+        'No se pudo poner el préstamo en espera. Inténtalo de nuevo.'
       );
-
-      this.publicar({ prestamos });
     });
   }
 
   devolverPrestamo(prestamoId: string): Promise<void> {
     return this.ejecutarEnCola(async () => {
-      const actual = this.estadoActual.prestamos.find(prestamo =>
-        prestamo.id === prestamoId
-      );
-
-      if (!actual) {
-        throw new Error('No se encontró el préstamo. Actualiza la lista.');
-      }
-
-      if (!this.esPrestamoActivo(actual)) {
-        return;
-      }
-
-      const prestamos = this.estadoActual.prestamos.map(prestamo =>
-        prestamo.id === prestamoId
-          ? {
-              ...prestamo,
-              estado: 'Devuelto',
-              fechaDevolucion: new Date().toISOString()
-            }
-          : prestamo
-      );
-
       await this.persistir(
-        () => this.offlineStorage.guardarCambio('prestamos', 'devolver', prestamos),
+        () => this.offlineStorage.guardarCambio('prestamos', 'devolver', (actuales: PrestamoGuardado[]) => {
+          const prestamos = this.leerPrestamos(actuales);
+          const actual = prestamos.find(prestamo => prestamo.id === prestamoId);
+          if (!actual) throw new Error('No se encontró el préstamo. Actualiza la lista.');
+          if (!this.esPrestamoActivo(actual)) return actuales;
+          return prestamos.map(prestamo => prestamo.id === prestamoId
+            ? { ...prestamo, estado: 'Devuelto', fechaDevolucion: new Date().toISOString() }
+            : prestamo
+          );
+        }),
         'No se pudo registrar la devolución. Inténtalo de nuevo.'
       );
-
-      this.publicar({ prestamos });
     });
   }
 
@@ -280,6 +243,7 @@ export class BibliotecaPersonalService {
     this.publicar({ cargando: true, error: '' });
 
     try {
+      await this.offlineStorage.inicializarSincronizacion();
       const [favoritosGuardados, prestamosGuardados, descargasGuardadas] =
         await Promise.all([
           this.offlineStorage.obtenerDato<unknown>(this.offlineStorage.claves.favoritos),
@@ -299,10 +263,12 @@ export class BibliotecaPersonalService {
         await this.offlineStorage.guardarPrestamosOffline(prestamos);
       }
 
+      const registro = this.offlineStorage.registroActual;
       this.publicar({
         favoritos,
         prestamos,
         descargas,
+        ...(registro ? this.vistaRegistro(registro) : {}),
         cargando: false,
         cargado: true,
         error: ''
@@ -314,6 +280,18 @@ export class BibliotecaPersonalService {
       this.publicar({ cargando: false, cargado: false, error: mensaje });
       throw new Error(mensaje);
     }
+  }
+
+  private vistaRegistro(registro: RegistroSincronizacion): Partial<EstadoBibliotecaPersonal> {
+    const { favoritos, prestamos, descargas } = registro.colecciones;
+    return {
+      ...(Array.isArray(favoritos) ? { favoritos: this.leerFavoritos(favoritos) } : {}),
+      ...(Array.isArray(prestamos) ? { prestamos: this.leerPrestamos(prestamos) } : {}),
+      ...(Array.isArray(descargas) ? { descargas: this.leerDescargas(descargas) } : {}),
+      solicitudes: registro.pendientes.flatMap(({ tipo, solicitud }) =>
+        solicitud ? [{ tipo, libroId: solicitud.libroId }] : []
+      )
+    };
   }
 
   private leerFavoritos(valor: unknown): FavoritoGuardado[] {

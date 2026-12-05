@@ -16,7 +16,7 @@
 .home-page {
   box-sizing: border-box;
   min-height: 100%;
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) 22px 35px;
+  padding: 4px 22px 35px;
   background: var(--cream);
   font-family: 'Inter', sans-serif;
 }
@@ -30,7 +30,7 @@
 
 .home-header {
   min-height: 42px;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 
 .header-actions {

@@ -28,6 +28,7 @@ import {
 
 import { SincronizacionService } from './core/services/sincronizacion.service';
 import { NetworkService } from './core/services/network.service';
+import { AvisoSincronizacionInicioService } from './pages/inicio/aviso-sincronizacion-inicio.service';
 import { NetworkStatusComponent } from './shared/components/network-status/network-status.component';
 
 @Component({
@@ -55,7 +56,8 @@ export class AppComponent {
 
   constructor(
     private readonly networkService: NetworkService,
-    private readonly sincronizacionService: SincronizacionService
+    private readonly sincronizacionService: SincronizacionService,
+    avisoSincronizacionInicio: AvisoSincronizacionInicioService
   ) {
     addIcons({
       homeOutline,
@@ -65,6 +67,7 @@ export class AppComponent {
       personOutline
     });
 
+    avisoSincronizacionInicio.iniciar();
     this.sincronizacionService.iniciar();
     void this.networkService.inicializarConexion();
   }

@@ -17,6 +17,7 @@ export interface OperacionSincronizacion {
   accion: AccionesColeccion[TipoColeccion];
   fecha: string;
   datos: RegistroSincronizable[];
+  solicitud?: { libroId: string; dato: RegistroSincronizable };
 }
 
 export interface ConfirmacionSincronizacion {
@@ -40,6 +41,7 @@ export interface ResumenSincronizacion {
 }
 
 export interface EstadoSincronizacion extends ResumenSincronizacion {
+  confirmadasEnSesion: number;
   conectado: boolean;
   sincronizando: boolean;
   error: string;

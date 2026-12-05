@@ -113,6 +113,14 @@ export class BuscarPage implements OnInit, OnDestroy {
     return this.biblioteca.tienePrestamoActivo(libro.id);
   }
 
+  favoritoPendiente(libro: Libro): boolean {
+    return this.biblioteca.solicitudPendiente('favoritos', libro.id);
+  }
+
+  prestamoPendiente(libro: Libro): boolean {
+    return this.biblioteca.solicitudPendiente('prestamos', libro.id);
+  }
+
   estaDisponible(libro: Libro): boolean {
     return libro.disponible === true && !this.tienePrestamo(libro);
   }
@@ -152,7 +160,7 @@ export class BuscarPage implements OnInit, OnDestroy {
   async agregarFavorito(libro: Libro, event: Event): Promise<void> {
     event.stopPropagation();
 
-    if (this.ocupado || this.esFavorito(libro)) {
+    if (this.ocupado || this.esFavorito(libro) || this.favoritoPendiente(libro)) {
       return;
     }
 
@@ -162,7 +170,6 @@ export class BuscarPage implements OnInit, OnDestroy {
 
     try {
       await this.biblioteca.agregarFavorito(libro);
-      this.mensajes[libro.id] = 'Añadido a tus favoritos.';
     } catch (error) {
       console.error('Error al añadir el favorito:', error);
       this.mensajes[libro.id] = error instanceof Error
@@ -178,7 +185,7 @@ export class BuscarPage implements OnInit, OnDestroy {
   async registrarPrestamo(libro: Libro, event: Event): Promise<void> {
     event.stopPropagation();
 
-    if (this.ocupado || !this.estaDisponible(libro)) {
+    if (this.ocupado || !this.estaDisponible(libro) || this.prestamoPendiente(libro)) {
       return;
     }
 
@@ -188,8 +195,6 @@ export class BuscarPage implements OnInit, OnDestroy {
 
     try {
       await this.biblioteca.registrarPrestamo(libro);
-      this.mensajes[libro.id] =
-        'Préstamo registrado. Puedes devolverlo desde Préstamos.';
     } catch (error) {
       console.error('Error al registrar el préstamo:', error);
       this.mensajes[libro.id] = error instanceof Error

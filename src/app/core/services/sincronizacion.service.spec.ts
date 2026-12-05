@@ -5,6 +5,8 @@ import { vi } from 'vitest';
 
 import { provideStorageDePrueba } from '../../testing/storage-de-prueba';
 
+import { BibliotecaPersonalService } from './biblioteca-personal.service';
+import { LibroService } from './libro.service';
 import { NetworkService } from './network.service';
 import { OfflineStorageService } from './offline-storage.service';
 import { SincronizacionService } from './sincronizacion.service';
@@ -63,5 +65,100 @@ describe('SincronizacionService', () => {
     expect(enviar.mock.calls.map(([, opciones]) => JSON.parse(String(opciones?.body)))).toEqual([operacion, operacion]);
     expect(await almacenamiento.obtenerOperacionPendiente()).toBeNull();
     expect(await almacenamiento.obtenerFavoritos()).toEqual(favoritos);
+  });
+
+  it('retiene favorito, préstamo y ficha hasta la confirmación, incluso después de reabrir', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const red = new BehaviorSubject({ connected: false, connectionType: 'none' });
+    const proveedorStorage = provideStorageDePrueba();
+    const configurar = () =>
+      TestBed.configureTestingModule({
+        providers: [proveedorStorage, { provide: NetworkService, useValue: { estado$: red.asObservable() } }],
+      });
+    configurar();
+    const catalogo = TestBed.inject(LibroService);
+    const darwin = catalogo.obtenerLibros().find((libro) => libro.id === 'el-origen-de-las-especies');
+    const emilio = catalogo.obtenerLibros().find((libro) => libro.id === 'emilio-o-de-la-educacion');
+    if (!darwin || !emilio) throw new Error('Faltan los libros de prueba');
+    const bibliotecaAntes = TestBed.inject(BibliotecaPersonalService);
+    await bibliotecaAntes.agregarFavorito(darwin);
+    await bibliotecaAntes.agregarFavorito(emilio);
+    await bibliotecaAntes.registrarPrestamo(darwin);
+    await bibliotecaAntes.guardarDescarga(darwin.id);
+    await bibliotecaAntes.guardarDescarga(darwin.id);
+
+    expect(bibliotecaAntes.estadoActual.solicitudes).toHaveLength(4);
+    expect(bibliotecaAntes.esFavorito(darwin.id)).toBe(false);
+    expect(bibliotecaAntes.tienePrestamoActivo(darwin.id)).toBe(false);
+    expect(bibliotecaAntes.estaDescargado(darwin.id)).toBe(false);
+
+    TestBed.resetTestingModule();
+    configurar();
+    const biblioteca = TestBed.inject(BibliotecaPersonalService);
+    const sincronizacion = TestBed.inject(SincronizacionService);
+    await biblioteca.inicializar();
+    expect(biblioteca.estadoActual.solicitudes).toHaveLength(4);
+    expect(biblioteca.esFavorito(darwin.id)).toBe(false);
+    expect(biblioteca.tienePrestamoActivo(darwin.id)).toBe(false);
+    expect(biblioteca.estaDescargado(darwin.id)).toBe(false);
+
+    const enviar = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async (_url, opciones) => {
+        const carga = JSON.parse(String(opciones?.body)) as { id: string };
+        return Response.json({
+          confirmado: true,
+          id: carga.id,
+          recibidoEn: '2026-12-05T12:00:00.000Z',
+        });
+      })
+      .mockResolvedValueOnce(Response.json({ confirmado: false }));
+    vi.stubGlobal('fetch', enviar);
+
+    sincronizacion.iniciar();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(enviar).not.toHaveBeenCalled();
+    red.next({ connected: true, connectionType: 'wifi' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(enviar).toHaveBeenCalledTimes(1);
+    expect(biblioteca.esFavorito(darwin.id)).toBe(false);
+    expect(biblioteca.tienePrestamoActivo(darwin.id)).toBe(false);
+    expect(biblioteca.estaDescargado(darwin.id)).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(enviar).toHaveBeenCalledTimes(5);
+    const envios = enviar.mock.calls.map(([, opciones]) => JSON.parse(String(opciones?.body)));
+    expect(envios[0]).toEqual(envios[1]);
+    expect(envios[0]).not.toHaveProperty('solicitud');
+    expect(envios[2].datos).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ libroId: darwin.id }),
+        expect.objectContaining({ libroId: emilio.id }),
+      ]),
+    );
+    expect(biblioteca.estadoActual.solicitudes).toEqual([]);
+    expect(biblioteca.esFavorito(darwin.id)).toBe(true);
+    expect(biblioteca.esFavorito(emilio.id)).toBe(true);
+    expect(biblioteca.tienePrestamoActivo(darwin.id)).toBe(true);
+    expect(biblioteca.estaDescargado(darwin.id)).toBe(true);
+  });
+
+  it('no restaura un favorito quitado mientras se espera otra alta', async () => {
+    TestBed.configureTestingModule({ providers: [provideStorageDePrueba()] });
+    const storage = TestBed.inject(OfflineStorageService);
+    const viejo = { libroId: 'viejo', titulo: 'Viejo', autor: 'Autor' };
+    const nuevo = { libroId: 'nuevo', titulo: 'Nuevo', autor: 'Autor' };
+    await storage.guardarFavoritos([viejo]);
+    await storage.guardarSolicitud('favoritos', 'agregar', nuevo.libroId, nuevo);
+    await storage.guardarCambio('favoritos', 'quitar', []);
+    expect(await storage.obtenerFavoritos()).toEqual([]);
+    const alta = await storage.obtenerOperacionPendiente();
+    if (!alta) throw new Error('Falta la solicitud');
+    await storage.confirmarOperacion(alta.id, '2026-12-05T12:00:00.000Z');
+    expect(await storage.obtenerFavoritos()).toEqual([nuevo]);
+    const baja = await storage.obtenerOperacionPendiente();
+    expect(baja?.datos).toEqual([nuevo]);
   });
 });

@@ -161,10 +161,15 @@ export class FavoritosPage implements OnInit, OnDestroy {
     return id !== undefined && this.biblioteca.estaDescargado(id);
   }
 
+  descargaPendiente(libro: FavoritoGuardado): boolean {
+    const id = this.biblioteca.resolverLibroId(libro);
+    return id !== undefined && this.biblioteca.solicitudPendiente('descargas', id);
+  }
+
   async cambiarDescarga(libro: LibroFavorito, event: Event): Promise<void> {
     event.stopPropagation();
 
-    if (this.ocupado || !this.favoritosCargados) {
+    if (this.ocupado || !this.favoritosCargados || this.descargaPendiente(libro)) {
       return;
     }
 
@@ -191,8 +196,6 @@ export class FavoritosPage implements OnInit, OnDestroy {
           'Descarga eliminada. El libro sigue en tus favoritos.';
       } else {
         await this.biblioteca.guardarDescarga(id);
-        this.mensajes[clave] =
-          'Ficha guardada para consultar sin conexión.';
       }
     } catch (error) {
       this.mensajes[clave] = this.mensajeError(

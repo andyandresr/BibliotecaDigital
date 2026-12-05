@@ -79,6 +79,11 @@
                   @if (estaGuardado(libro)) {
                     <p class="offline-available">Disponible sin conexión</p>
                   }
+                  @if (descargaPendiente(libro)) {
+                    <p class="book-feedback" role="status" aria-live="polite">
+                      Ficha en espera. Se podrá consultar cuando la API confirme el guardado.
+                    </p>
+                  }
                   @if (mensajes[claveFavorito(libro)]) {
                     <p class="book-feedback" role="status" aria-live="polite">
                       {{ mensajes[claveFavorito(libro)] }}
@@ -92,12 +97,14 @@
                     fill="outline"
                     size="small"
                     class="offline-button"
-                    [disabled]="ocupado"
+                    [disabled]="ocupado || descargaPendiente(libro)"
                     [attr.aria-busy]="operandoClave === claveFavorito(libro)"
-                    [attr.aria-label]="(estaGuardado(libro) ? 'Quitar descarga de ' : 'Guardar sin conexión: ') + libro.titulo"
+                    [attr.aria-label]="(descargaPendiente(libro) ? 'Ficha pendiente: ' : estaGuardado(libro) ? 'Quitar descarga de ' : 'Guardar sin conexión: ') + libro.titulo"
                     (click)="cambiarDescarga(libro, $event)">
                     @if (operandoClave === claveFavorito(libro)) {
-                      {{ accionOffline === 'quitar' ? 'Quitando…' : 'Guardando…' }}
+                      {{ accionOffline === 'quitar' ? 'Quitando…' : 'Solicitando…' }}
+                    } @else if (descargaPendiente(libro)) {
+                      En espera
                     } @else {
                       {{ estaGuardado(libro) ? 'Quitar descarga' : 'Guardar' }}
                     }

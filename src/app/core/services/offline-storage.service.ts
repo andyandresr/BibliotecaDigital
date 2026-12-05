@@ -32,6 +32,12 @@ export class OfflineStorageService {
     confirmadas: 0
   });
   readonly resumenSincronizacion$ = this.resumenSubject.asObservable();
+  private readonly registroSubject = new BehaviorSubject<RegistroSincronizacion | null>(null);
+  readonly registro$ = this.registroSubject.asObservable();
+
+  get registroActual(): RegistroSincronizacion | null {
+    return this.registroSubject.value;
+  }
 
   constructor(private readonly storage: Storage) {}
 
@@ -85,6 +91,7 @@ export class OfflineStorageService {
   }
 
   private publicarResumen(registro: RegistroSincronizacion): void {
+    this.registroSubject.next(registro);
     this.resumenSubject.next({
       pendientes: registro.pendientes.length,
       confirmadas: registro.confirmadas.length
@@ -156,29 +163,104 @@ export class OfflineStorageService {
     });
   }
 
-  async guardarCambio<T extends TipoColeccion>(
+  private claveColeccion(tipo: TipoColeccion): string {
+    if (tipo === 'favoritos') return this.claves.favoritos;
+    if (tipo === 'prestamos') return this.claves.prestamos;
+    return this.claves.libros;
+  }
+
+  private async leerColeccion(
+    storage: Storage, registro: RegistroSincronizacion, tipo: TipoColeccion
+  ): Promise<RegistroSincronizable[]> {
+    if (Object.prototype.hasOwnProperty.call(registro.colecciones, tipo)) {
+      return registro.colecciones[tipo] ?? [];
+    }
+    const anterior: unknown = await storage.get(this.claveColeccion(tipo));
+    if (anterior == null) return [];
+    if (!Array.isArray(anterior)) throw new Error('La colección local no tiene un formato válido.');
+    return anterior as RegistroSincronizable[];
+  }
+
+  private crearOperacion(
+    tipo: TipoColeccion, accion: AccionesColeccion[TipoColeccion], datos: RegistroSincronizable[]
+  ): OperacionSincronizacion {
+    const identificador = typeof globalThis.crypto?.randomUUID === 'function'
+      ? globalThis.crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+    return {
+      id: `op-${identificador}`,
+      tipo,
+      accion,
+      fecha: new Date().toISOString(),
+      datos
+    };
+  }
+
+  async guardarCambio<T extends TipoColeccion, D extends RegistroSincronizable>(
     tipo: T,
     accion: AccionesColeccion[T],
-    datos: RegistroSincronizable[]
+    datos: D[] | ((actuales: D[]) => D[])
   ): Promise<void> {
     return this.ejecutarEnCola(async () => {
       const storage = await this.obtenerInstancia();
       const registro = await this.leerRegistro(storage);
-      const copia = JSON.parse(JSON.stringify(datos)) as RegistroSincronizable[];
-      const identificador = typeof globalThis.crypto?.randomUUID === 'function'
-        ? globalThis.crypto.randomUUID()
-        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-      const operacion: OperacionSincronizacion = {
-        id: `op-${identificador}`,
-        tipo,
-        accion,
-        fecha: new Date().toISOString(),
-        datos: copia
-      };
+      const actuales = typeof datos === 'function'
+        ? await this.leerColeccion(storage, registro, tipo) as D[]
+        : [];
+      const nuevos = typeof datos === 'function' ? datos(actuales) : datos;
+      if (nuevos === actuales) return;
+      const proyeccion = [
+        ...nuevos,
+        ...registro.pendientes.flatMap(op =>
+          op.tipo === tipo && op.solicitud ? [op.solicitud.dato] : []
+        )
+      ];
+      const operacion = this.crearOperacion(tipo, accion, proyeccion);
 
       await this.guardarRegistro(storage, {
         ...registro,
-        colecciones: { ...registro.colecciones, [tipo]: copia },
+        colecciones: { ...registro.colecciones, [tipo]: nuevos },
+        pendientes: [...registro.pendientes, operacion]
+      });
+    });
+  }
+
+  async guardarSolicitud<T extends TipoColeccion, D extends RegistroSincronizable>(
+    tipo: T,
+    accion: AccionesColeccion[T],
+    libroId: string,
+    dato: D
+  ): Promise<void> {
+    return this.ejecutarEnCola(async () => {
+      const storage = await this.obtenerInstancia();
+      const registro = await this.leerRegistro(storage);
+      if (registro.pendientes.some(op => op.tipo === tipo && op.solicitud?.libroId === libroId)) {
+        return;
+      }
+
+      const actuales = await this.leerColeccion(storage, registro, tipo);
+      if (actuales.some(item => {
+        const registro = item as RegistroSincronizable & { id?: string; libroId?: string; estado?: string };
+        if (tipo === 'descargas') return registro.id === libroId;
+        if (tipo === 'prestamos') {
+          return registro.libroId === libroId &&
+            (registro.estado === 'Activo' || registro.estado === 'Por devolver');
+        }
+        return registro.libroId === libroId;
+      })) return;
+
+      // Cada envío conserva la foto exacta de la colección para reintentar con el mismo ID.
+      const proyeccion = [
+        ...actuales,
+        ...registro.pendientes.flatMap(op =>
+          op.tipo === tipo && op.solicitud ? [op.solicitud.dato] : []
+        ),
+        dato
+      ];
+      const operacion = this.crearOperacion(tipo, accion, proyeccion);
+      operacion.solicitud = { libroId, dato };
+      await this.guardarRegistro(storage, {
+        ...registro,
         pendientes: [...registro.pendientes, operacion]
       });
     });
@@ -209,8 +291,18 @@ export class OfflineStorageService {
         throw new Error('La confirmación no corresponde a la operación pendiente.');
       }
 
+      const colecciones = operacion.solicitud
+        ? {
+            ...registro.colecciones,
+            [operacion.tipo]: [
+              ...await this.leerColeccion(storage, registro, operacion.tipo),
+              operacion.solicitud.dato
+            ]
+          }
+        : registro.colecciones;
       await this.guardarRegistro(storage, {
         ...registro,
+        colecciones,
         pendientes: registro.pendientes.slice(1),
         confirmadas: [...registro.confirmadas, {
           id: operacion.id,

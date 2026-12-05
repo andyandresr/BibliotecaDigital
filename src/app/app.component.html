@@ -1,6 +1,10 @@
 
-<ion-app>
-  <ion-split-pane contentId="main-content" when="md">
+<ion-app class="bookshelf-app">
+  <div class="bookshelf-connection-bar">
+    <app-network-status />
+  </div>
+
+  <ion-split-pane class="bookshelf-shell" contentId="main-content" when="md">
 
     <ion-menu contentId="main-content" type="overlay">
       <ion-header>

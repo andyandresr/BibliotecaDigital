@@ -122,11 +122,13 @@
                 type="button"
                 size="small"
                 fill="outline"
-                [disabled]="ocupado || esFavorito(libro)"
-                [attr.aria-label]="(esFavorito(libro) ? 'Ya está en favoritos: ' : 'Añadir a favoritos: ') + libro.titulo"
+                [disabled]="ocupado || esFavorito(libro) || favoritoPendiente(libro)"
+                [attr.aria-label]="(favoritoPendiente(libro) ? 'Favorito pendiente: ' : esFavorito(libro) ? 'Ya está en favoritos: ' : 'Añadir a favoritos: ') + libro.titulo"
                 (click)="agregarFavorito(libro, $event)">
                 @if (accionActual?.libroId === libro.id && accionActual?.tipo === 'favorito') {
-                  Guardando…
+                  Solicitando…
+                } @else if (favoritoPendiente(libro)) {
+                  Favorito pendiente
                 } @else {
                   {{ esFavorito(libro) ? 'En favoritos' : 'Añadir a favoritos' }}
                 }
@@ -136,11 +138,13 @@
                 type="button"
                 size="small"
                 fill="outline"
-                [disabled]="ocupado || !estaDisponible(libro)"
-                [attr.aria-label]="'Préstamo de ' + libro.titulo"
+                [disabled]="ocupado || !estaDisponible(libro) || prestamoPendiente(libro)"
+                [attr.aria-label]="(prestamoPendiente(libro) ? 'Préstamo pendiente: ' : 'Préstamo de ') + libro.titulo"
                 (click)="registrarPrestamo(libro, $event)">
                 @if (accionActual?.libroId === libro.id && accionActual?.tipo === 'prestamo') {
-                  Registrando…
+                  Solicitando…
+                } @else if (prestamoPendiente(libro)) {
+                  Préstamo pendiente
                 } @else if (tienePrestamo(libro)) {
                   Préstamo activo
                 } @else {
@@ -149,6 +153,15 @@
               </ion-button>
             </div>
 
+            @if (favoritoPendiente(libro) || prestamoPendiente(libro)) {
+              <p class="book-feedback" role="status" aria-live="polite">
+                {{ favoritoPendiente(libro) && prestamoPendiente(libro)
+                  ? 'El favorito y el préstamo aparecerán cuando la API los confirme.'
+                  : favoritoPendiente(libro)
+                    ? 'El favorito aparecerá cuando la API lo confirme.'
+                    : 'El préstamo aparecerá cuando la API lo confirme.' }}
+              </p>
+            }
             @if (mensajes[libro.id]) {
               <p class="book-feedback" role="status" aria-live="polite">
                 {{ mensajes[libro.id] }}

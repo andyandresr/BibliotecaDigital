@@ -1,5 +1,7 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { BibliotecaPersonalService } from '../../core/services/biblioteca-personal.service';
+import { OfflineStorageService } from '../../core/services/offline-storage.service';
 import { provideStorageDePrueba } from '../../testing/storage-de-prueba';
 
 import { FavoritosPage } from './favoritos.page';
@@ -19,5 +21,26 @@ describe('FavoritosPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('no permite ver la ficha hasta que se confirma el guardado', async () => {
+    await TestBed.inject(BibliotecaPersonalService).inicializar();
+    const libro = component.libros.find((item) => item.libroId === 'el-principito');
+    if (!libro) throw new Error('Falta el libro de prueba');
+
+    await component.cambiarDescarga(libro, new Event('click'));
+    fixture.detectChanges();
+    const vista = fixture.nativeElement as HTMLElement;
+    expect(component.estaGuardado(libro)).toBe(false);
+    expect(vista.textContent).toContain('Ficha en espera.');
+    expect(vista.querySelector('ion-button[aria-label="Ver ficha guardada de El principito"]')).toBeNull();
+
+    const almacenamiento = TestBed.inject(OfflineStorageService);
+    const alta = await almacenamiento.obtenerOperacionPendiente();
+    if (!alta) throw new Error('Falta la solicitud');
+    await almacenamiento.confirmarOperacion(alta.id, '2026-12-05T12:00:00.000Z');
+    fixture.detectChanges();
+    expect(component.estaGuardado(libro)).toBe(true);
+    expect(vista.querySelector('ion-button[aria-label="Ver ficha guardada de El principito"]')).not.toBeNull();
   });
 });

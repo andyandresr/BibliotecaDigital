@@ -1,4 +1,5 @@
 import type { Libro } from './libro.model';
+import type { TipoColeccion } from './sincronizacion.model';
 
 export interface FavoritoGuardado {
   libroId?: string;
@@ -23,6 +24,7 @@ export interface EstadoBibliotecaPersonal {
   favoritos: FavoritoGuardado[];
   prestamos: PrestamoGuardado[];
   descargas: Libro[];
+  solicitudes: { tipo: TipoColeccion; libroId: string }[];
   cargando: boolean;
   cargado: boolean;
   error: string;
