@@ -1,4 +1,7 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { provideStorageDePrueba } from '../../testing/storage-de-prueba';
+
 import { BuscarPage } from './buscar.page';
 
 describe('BuscarPage', () => {
@@ -6,6 +9,9 @@ describe('BuscarPage', () => {
   let fixture: ComponentFixture<BuscarPage>;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideStorageDePrueba()],
+    });
     fixture = TestBed.createComponent(BuscarPage);
     component = fixture.componentInstance;
     fixture.detectChanges();
