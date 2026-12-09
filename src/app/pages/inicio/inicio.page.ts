@@ -9,11 +9,8 @@ import {
   IonCard,
   IonCardContent,
   IonButton,
-  IonIcon,
   AlertController
 } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import { notificationsOutline } from 'ionicons/icons';
 import type { Libro } from '../../core/models/libro.model';
 import { LibroService } from '../../core/services/libro.service';
 import { SincronizacionService } from '../../core/services/sincronizacion.service';
@@ -34,7 +31,6 @@ import { AvisoSincronizacionInicioService } from './aviso-sincronizacion-inicio.
     IonCard,
     IonCardContent,
     IonButton,
-    IonIcon,
     RouterLink
   ]
 })
@@ -67,7 +63,6 @@ export class InicioPage implements OnDestroy {
     private readonly avisoSincronizacionInicio: AvisoSincronizacionInicioService
   ) {
     this.libros = this.libroService.obtenerLibros();
-    addIcons({ notificationsOutline });
   }
 
   get librosFiltrados(): Libro[] {

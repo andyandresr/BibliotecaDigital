@@ -18,7 +18,7 @@
   box-sizing: border-box;
   min-height: 100%;
   width: 100%;
-  padding: 42px 28px 26px;
+  padding: 16px 28px 26px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -179,7 +179,7 @@
 
 @media (max-height: 700px) {
   .login-page {
-    padding-top: 18px;
+    padding-top: 12px;
     padding-bottom: 18px;
   }
 

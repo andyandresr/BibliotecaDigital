@@ -1,0 +1,96 @@
+<ion-content class="intercambio-content">
+  <main class="intercambio">
+    <header class="intercambio-intro">
+      <a routerLink="/tabs/buscar" class="volver"><span aria-hidden="true">←</span> Volver a Buscar</a>
+      <p class="eyebrow">BOOKSHELF · CONEXIÓN LOCAL</p>
+      <h1>Compartir libros</h1>
+      <p>Envía un PDF o EPUB entre dos Android con BookShelf por Wi-Fi Direct, sin internet.</p>
+    </header>
+
+    @if (mensaje()) { <p class="mensaje" role="status" aria-live="polite">{{ mensaje() }}</p> }
+    @if (error()) { <p class="mensaje error" role="alert">{{ error() }}</p> }
+
+    @if (!libros.disponible) {
+      <p class="panel plataforma" role="status">Esta función está disponible en la aplicación Android.</p>
+    } @else {
+      <section class="panel configuracion" aria-labelledby="conectar-equipos">
+        <h2 id="conectar-equipos">Conecta los dos Android</h2>
+        <p>Enciende el Wi-Fi en ambos. Uno toca «Recibir libro» y el otro «Exportar libro».</p>
+        <div class="acciones">
+          <ion-button fill="outline" [disabled]="!!activa()" (click)="ajustes()">Ajustes de Wi-Fi</ion-button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="enviar-libro">
+        <h2 id="enviar-libro">Enviar libro</h2>
+        <p>Envía uno de tus libros locales a otro Android.</p>
+        <div class="acciones">
+          <ion-button [disabled]="!!activa()" [attr.aria-expanded]="eligiendoExportacion()" (click)="iniciarExportacion()">Exportar libro</ion-button>
+          @if (exportacionAbierta()) { <ion-button fill="outline" (click)="cancelar()">Cancelar</ion-button> }
+        </div>
+        @if (eligiendoExportacion()) {
+          @if (biblioteca().length) {
+            <p class="preview">Elige el libro que quieres enviar.</p>
+            <ul class="equipos libros-para-exportar" aria-label="Libros para exportar">
+              @for (libro of biblioteca(); track libro.id) {
+                <li><ion-button fill="outline" expand="block" (click)="seleccionarParaExportar(libro)">{{ libro.nombre }}</ion-button></li>
+              }
+            </ul>
+          } @else {
+            <p class="preview">Todavía no tienes libros locales. Recibe o importa uno para exportarlo.</p>
+          }
+        }
+        @if (elegido(); as archivo) {
+          <div class="preview">
+            <p><strong>{{ archivo.nombre }}</strong><span>{{ formato(archivo.bytes) }}</span></p>
+          </div>
+          @if (!activa() && !equipos().length) {
+            <div class="acciones">
+              <ion-button fill="outline" (click)="buscarEquipos()">Volver a buscar</ion-button>
+            </div>
+          }
+        }
+        @if (equipos().length) {
+          <ul class="equipos">
+            @for (equipo of equipos(); track equipo.id) {
+              <li><ion-button fill="outline" expand="block" [disabled]="!!activa()" (click)="enviar(equipo)">Enviar a {{ equipo.nombre }}</ion-button></li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="recibir-libro">
+        <h2 id="recibir-libro">Recibir o importar libro</h2>
+        <div class="acciones">
+          <ion-button [disabled]="!!activa()" (click)="recibir()">Recibir libro</ion-button>
+          <ion-button fill="outline" [disabled]="!!activa()" (click)="importar()">Importar libro</ion-button>
+          @if (activa() === 'recibir') { <ion-button fill="clear" (click)="cancelar()">Cancelar</ion-button> }
+        </div>
+        @if (oferta(); as archivo) {
+          <div class="preview recibida">
+            <p><strong>{{ archivo.nombre }}</strong><span>{{ formato(archivo.bytes) }}</span></p>
+            <div class="acciones">
+              <ion-button (click)="responder(true)">Aceptar y guardar</ion-button>
+              <ion-button fill="clear" (click)="responder(false)">Rechazar</ion-button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="libros-locales">
+        <h2 id="libros-locales">Libros locales</h2>
+        <p>Los archivos importados o recibidos quedan guardados en este dispositivo.</p>
+        <ul class="recibidas">
+          @for (libro of biblioteca(); track libro.id) {
+            <li class="preview ficha-guardada">
+              <p><strong>{{ libro.nombre }}</strong><span>{{ formato(libro.bytes) }}</span></p>
+              <div class="acciones">
+                <ion-button fill="clear" size="small" [disabled]="!!activa()" (click)="abrir(libro)">Abrir</ion-button>
+              </div>
+            </li>
+          } @empty { <li class="preview vacio">Todavía no tienes libros locales.</li> }
+        </ul>
+      </section>
+    }
+  </main>
+</ion-content>

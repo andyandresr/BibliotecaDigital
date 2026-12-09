@@ -1,13 +1,95 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>perfil</ion-title>
-  </ion-toolbar>
-</ion-header>
+<ion-content class="perfil-content">
+  @if (configuracion) {
+    <main class="perfil-page configuracion-page" [class.texto-grande]="textoGrande()">
+      <div class="configuracion-cuerpo">
+        <a class="volver-perfil" routerLink="/tabs/perfil">
+          <img src="assets/images/perfil/volver.svg" alt="" aria-hidden="true" />
+          Volver
+        </a>
+        <h1>Configuración</h1>
+        <p class="subtitulo">Tu biblioteca, a tu manera.</p>
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        <section class="opciones" aria-label="Preferencias de cuenta">
+          @for (opcion of secciones; track opcion.id) {
+            @if (opcion.id === 'cuenta') {
+              <a class="opcion" routerLink="/tabs/perfil" [queryParams]="{ editar: '1' }">
+                <img [src]="'assets/images/perfil/' + opcion.id + '.svg'" alt="" aria-hidden="true" />
+                <span>{{ opcion.texto }}</span>
+                <img src="assets/images/perfil/siguiente.svg" alt="" aria-hidden="true" />
+              </a>
+            } @else {
+              <button type="button" class="opcion" (click)="seleccionarDetalle(opcion.id)"
+                [attr.aria-expanded]="detalle() === opcion.id" [attr.aria-controls]="'detalle-' + opcion.id">
+                <img [src]="'assets/images/perfil/' + opcion.id + '.svg'" alt="" aria-hidden="true" />
+                <span>{{ opcion.texto }}</span>
+                <img src="assets/images/perfil/siguiente.svg" alt="" aria-hidden="true" />
+              </button>
+              <div [id]="'detalle-' + opcion.id" class="opcion-detalle" [hidden]="detalle() !== opcion.id">
+                <p>{{ opcion.info }}</p>
+                @if (opcion.id === 'accesibilidad') {
+                  <button type="button" class="texto-control" role="switch" [attr.aria-checked]="textoGrande()" (click)="alternarTexto()">
+                    Texto grande: {{ textoGrande() ? 'activado' : 'desactivado' }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        </section>
+      </div>
+      <footer class="configuracion-pie">
+        <a class="accion-perfil" routerLink="/login">Cerrar sesión</a>
+        <p class="frase">BookShelf · Versión de demostración</p>
+      </footer>
+    </main>
+  } @else {
+    <main class="perfil-page" [class.texto-grande]="textoGrande()">
+      <h1>Mi perfil</h1>
+      <section class="identidad" aria-label="Identidad del lector">
+        <div class="avatar" aria-hidden="true">{{ iniciales() }}</div>
+        <div class="datos">
+          <p class="nombre">{{ perfil().nombre }}</p>
+          <p class="correo">{{ perfil().correo || 'Perfil local en este dispositivo' }}</p>
+        </div>
+        @if (editando()) {
+          <form class="editor" (ngSubmit)="guardarPerfil()" aria-label="Editar perfil">
+            <label for="nombre-lector">Nombre</label>
+            <input id="nombre-lector" name="nombre" autocomplete="name" maxlength="70" required [(ngModel)]="nombre" />
+            <label for="correo-lector">Correo electrónico (opcional)</label>
+            <input id="correo-lector" name="correo" type="email" autocomplete="email" maxlength="150" [(ngModel)]="correo" />
+            <div class="editor-acciones">
+              <button type="submit" class="accion-perfil guardar">Guardar cambios</button>
+              <button type="button" class="accion-perfil" (click)="cancelarEdicion()">Cancelar</button>
+            </div>
+          </form>
+        } @else {
+          <button type="button" class="accion-perfil" (click)="abrirEditor()">Editar perfil</button>
+        }
+        @if (mensaje()) { <p class="mensaje" role="status">{{ mensaje() }}</p> }
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      </section>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">perfil</ion-title>
-    </ion-toolbar>
-  </ion-header>
+      <section class="actividad" aria-labelledby="actividad-perfil">
+        <h2 id="actividad-perfil">Mi actividad</h2>
+        <div class="metricas">
+          <a class="metrica" routerLink="/tabs/favoritos" aria-label="Ver favoritos">
+            <img src="assets/images/perfil/favoritos.svg" alt="" aria-hidden="true" />
+            <strong>{{ favoritos() }}</strong>
+            <span>favoritos</span>
+          </a>
+          <a class="metrica" routerLink="/tabs/prestamos" aria-label="Ver préstamos">
+            <img src="assets/images/perfil/prestamos.svg" alt="" aria-hidden="true" />
+            <strong>{{ prestamos() }}</strong>
+            <span>préstamos</span>
+          </a>
+        </div>
+      </section>
+
+      <a class="opcion opcion-configuracion" routerLink="/configuracion">
+        <img src="assets/images/perfil/configuracion.svg" alt="" aria-hidden="true" />
+        <span>Configuración</span>
+        <img src="assets/images/perfil/siguiente.svg" alt="" aria-hidden="true" />
+      </a>
+      <p class="frase">Cada lectura es un nuevo comienzo.</p>
+    </main>
+  }
 </ion-content>

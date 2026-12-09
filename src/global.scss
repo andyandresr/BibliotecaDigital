@@ -39,7 +39,7 @@
 /* Reserve a non-overlapping header for network status on every route. */
 .bookshelf-app {
   --bookshelf-safe-top: var(--ion-safe-area-top, env(safe-area-inset-top, 0px));
-  --bookshelf-connection-bar-size: calc(var(--bookshelf-safe-top) + 42px);
+  --bookshelf-connection-bar-size: calc(var(--bookshelf-safe-top) + 44px);
 }
 
 .bookshelf-app > .bookshelf-connection-bar {
@@ -49,10 +49,25 @@
   block-size: var(--bookshelf-connection-bar-size);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   padding-block-start: var(--bookshelf-safe-top);
-  padding-inline-end: max(18px, env(safe-area-inset-right, 0px));
+  gap: 12px;
+  padding-inline-start: max(22px, env(safe-area-inset-left, 0px));
+  padding-inline-end: max(22px, env(safe-area-inset-right, 0px));
   background: #f7f4ed;
+}
+
+.bookshelf-notification {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  --color: #17324d;
+  --padding-start: 0;
+  --padding-end: 0;
+}
+
+.bookshelf-notification ion-icon {
+  font-size: 24px;
 }
 
 .bookshelf-app > .bookshelf-shell {

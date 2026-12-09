@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { BibliotecaPersonalService } from '../../core/services/biblioteca-personal.service';
@@ -12,7 +13,7 @@ describe('BuscarPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideStorageDePrueba()],
+      providers: [provideStorageDePrueba(), provideRouter([])],
     });
     fixture = TestBed.createComponent(BuscarPage);
     component = fixture.componentInstance;

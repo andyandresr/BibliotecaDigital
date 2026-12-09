@@ -1,8 +1,11 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter, map } from 'rxjs';
 
 import {
   IonApp,
+  IonButton,
   IonRouterOutlet,
   IonSplitPane,
   IonMenu,
@@ -23,6 +26,7 @@ import {
   searchOutline,
   heartOutline,
   bookOutline,
+  notificationsOutline,
   personOutline
 } from 'ionicons/icons';
 
@@ -37,6 +41,7 @@ import { NetworkStatusComponent } from './shared/components/network-status/netwo
   imports: [
     RouterLink,
     IonApp,
+    IonButton,
     IonRouterOutlet,
     IonSplitPane,
     IonMenu,
@@ -53,6 +58,19 @@ import { NetworkStatusComponent } from './shared/components/network-status/netwo
   ],
 })
 export class AppComponent {
+  private readonly router = inject(Router);
+  readonly mostrarCampana = toSignal(
+    this.router.events.pipe(
+      filter((evento): evento is NavigationEnd => evento instanceof NavigationEnd),
+      map(evento => this.esInicio(evento.urlAfterRedirects)),
+    ),
+    { initialValue: this.esInicio(this.router.url) },
+  );
+
+  private esInicio(url: string): boolean {
+    const ruta = url.split(/[?#]/, 1)[0];
+    return ruta === '/inicio' || ruta === '/tabs/inicio';
+  }
 
   constructor(
     private readonly networkService: NetworkService,
@@ -64,6 +82,7 @@ export class AppComponent {
       searchOutline,
       heartOutline,
       bookOutline,
+      notificationsOutline,
       personOutline
     });
 

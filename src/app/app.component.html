@@ -1,8 +1,13 @@
 
 <ion-app class="bookshelf-app">
-  <div class="bookshelf-connection-bar">
+  <header class="bookshelf-connection-bar">
     <app-network-status />
-  </div>
+    @if (mostrarCampana()) {
+      <ion-button fill="clear" class="bookshelf-notification" aria-label="Notificaciones">
+        <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
+      </ion-button>
+    }
+  </header>
 
   <ion-split-pane class="bookshelf-shell" contentId="main-content" when="md">
 

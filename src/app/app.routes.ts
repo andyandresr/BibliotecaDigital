@@ -35,6 +35,15 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/buscar/buscar.page').then((m) => m.BuscarPage),
   },
   {
+    path: 'compartir',
+    loadComponent: () => import('./pages/compartir/compartir.page').then((m) => m.CompartirPage),
+  },
+  {
+    path: 'configuracion',
+    data: { configuracion: true },
+    loadComponent: () => import('./pages/perfil/perfil.page').then((m) => m.PerfilPage),
+  },
+  {
     path: 'perfil',
     loadComponent: () => import('./pages/perfil/perfil.page').then((m) => m.PerfilPage),
   },

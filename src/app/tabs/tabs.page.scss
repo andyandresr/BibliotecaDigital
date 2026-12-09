@@ -31,3 +31,21 @@ ion-tab-button ion-label {
   font-weight: 500;
   margin-top: 4px;
 }
+
+.perfil-tab-icon { display: none; }
+
+ion-tab-bar:has(ion-tab-button[tab='perfil'].tab-selected) {
+  --background: #fff;
+  --border: 1px solid #dce4ea;
+  padding: 12px 0;
+
+  ion-tab-button {
+    --padding-top: 0;
+    --padding-bottom: 0;
+  }
+
+  ion-icon { display: none; }
+  .perfil-tab-icon { display: block; }
+  ion-label { line-height: 14px; font-weight: 400; }
+  ion-tab-button[tab='perfil'] ion-label { font-weight: 600; }
+}

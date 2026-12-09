@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   IonContent,
   IonSearchbar,
@@ -23,6 +24,7 @@ import { BibliotecaPersonalService } from '../../core/services/biblioteca-person
   styleUrls: ['./buscar.page.scss'],
   imports: [
     FormsModule,
+    RouterLink,
     IonContent,
     IonSearchbar,
     IonButton,

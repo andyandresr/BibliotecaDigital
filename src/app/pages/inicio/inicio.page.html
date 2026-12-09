@@ -1,18 +1,6 @@
 <ion-content [fullscreen]="true" class="home-content">
   <main class="home-page">
 
-    <header class="home-header">
-      <div class="header-actions">
-        <ion-button
-          fill="clear"
-          class="notification-button"
-          aria-label="Notificaciones"
-        >
-          <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
-        </ion-button>
-      </div>
-    </header>
-
     @if (estadoConexion$ | async; as estado) {
       @if (!estado.connected) {
         <section class="offline-notice" role="status" aria-live="polite">
