@@ -1,7 +1,8 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
+  AlertController,
   IonContent,
   IonSearchbar,
   IonButton,
@@ -15,6 +16,7 @@ import type { Subscription } from 'rxjs';
 import type { Libro } from '../../core/models/libro.model';
 import type { EstadoBibliotecaPersonal } from '../../core/models/biblioteca-personal.model';
 import { LibroService } from '../../core/services/libro.service';
+import { SesionService } from '../../core/services/sesion.service';
 import { BibliotecaPersonalService } from '../../core/services/biblioteca-personal.service';
 
 @Component({
@@ -33,6 +35,9 @@ import { BibliotecaPersonalService } from '../../core/services/biblioteca-person
   ],
 })
 export class BuscarPage implements OnInit, OnDestroy {
+  readonly sesion = inject(SesionService);
+  private readonly alertas = inject(AlertController);
+  private readonly router = inject(Router);
 
   termino = '';
   categoriaSeleccionada = 'Todos';
@@ -59,6 +64,7 @@ export class BuscarPage implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
+    if (!this.sesion.identificado()) return;
     this.suscripcion = this.biblioteca.estado$.subscribe(estado => {
       this.estado = estado;
       this.errorCarga = estado.error;
@@ -73,6 +79,7 @@ export class BuscarPage implements OnInit, OnDestroy {
   }
 
   get ocupado(): boolean {
+    if (!this.sesion.identificado()) return false;
     return this.accionActual !== null ||
       this.estado.cargando ||
       !this.estado.cargado ||
@@ -161,6 +168,10 @@ export class BuscarPage implements OnInit, OnDestroy {
 
   async agregarFavorito(libro: Libro, event: Event): Promise<void> {
     event.stopPropagation();
+    if (!this.sesion.identificado()) {
+      await this.pedirIdentificacion('Inicia sesión para guardar este libro en tus favoritos.');
+      return;
+    }
 
     if (this.ocupado || this.esFavorito(libro) || this.favoritoPendiente(libro)) {
       return;
@@ -186,6 +197,10 @@ export class BuscarPage implements OnInit, OnDestroy {
 
   async registrarPrestamo(libro: Libro, event: Event): Promise<void> {
     event.stopPropagation();
+    if (!this.sesion.identificado()) {
+      await this.pedirIdentificacion('Inicia sesión para solicitar este préstamo.');
+      return;
+    }
 
     if (this.ocupado || !this.estaDisponible(libro) || this.prestamoPendiente(libro)) {
       return;
@@ -207,6 +222,18 @@ export class BuscarPage implements OnInit, OnDestroy {
       this.accionActual = null;
       this.changeDetector.markForCheck();
     }
+  }
+
+  private async pedirIdentificacion(mensaje: string): Promise<void> {
+    const alerta = await this.alertas.create({
+      header: 'Identifícate en BookShelf',
+      message: mensaje,
+      buttons: [
+        { text: 'Seguir explorando', role: 'cancel' },
+        { text: 'Iniciar sesión', handler: () => { void this.router.navigateByUrl('/login'); } },
+      ],
+    });
+    await alerta.present();
   }
 
   private normalizarTexto(valor: string): string {

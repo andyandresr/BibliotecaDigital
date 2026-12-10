@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,6 +13,7 @@ import {
 } from '@ionic/angular';
 import type { Libro } from '../../core/models/libro.model';
 import { LibroService } from '../../core/services/libro.service';
+import { SesionService } from '../../core/services/sesion.service';
 import { SincronizacionService } from '../../core/services/sincronizacion.service';
 import { NetworkService } from '../../core/services/network.service';
 import { AvisoSincronizacionInicioService } from './aviso-sincronizacion-inicio.service';
@@ -35,6 +36,7 @@ import { AvisoSincronizacionInicioService } from './aviso-sincronizacion-inicio.
   ]
 })
 export class InicioPage implements OnDestroy {
+  readonly sesion = inject(SesionService);
   readonly estadoConexion$ = this.networkService.estado$;
   readonly estadoSincronizacion$ = this.sincronizacionService.estado$;
   readonly confirmacionesRecientes$ = this.avisoSincronizacionInicio.confirmacionesRecientes$;

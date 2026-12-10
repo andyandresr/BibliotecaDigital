@@ -18,12 +18,13 @@
       </p>
     </section>
 
-    <section class="login-form">
+    <form class="login-form" #formulario="ngForm" (ngSubmit)="iniciar()">
 
       <div class="field-group">
         <label for="email">Correo electrónico</label>
         <ion-input
           id="email"
+          name="email" autocomplete="email" required email [(ngModel)]="correo"
           type="email"
           placeholder="nombre@correo.com"
           fill="outline"
@@ -34,16 +35,20 @@
         <label for="password">Contraseña</label>
         <ion-input
           id="password"
+          name="password" autocomplete="current-password" required [(ngModel)]="password"
           type="password"
           placeholder="Introduce tu contraseña"
           fill="outline"
         ></ion-input>
       </div>
 
-      <a class="forgot-password">¿Olvidaste tu contraseña?</a>
-
-      <ion-button expand="block" class="login-button">
-        Iniciar sesión
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      @if (!sesion.disponible()) {
+        <p role="status">El inicio de sesión de prueba aún no está conectado.</p>
+      }
+      <ion-button type="submit" expand="block" class="login-button"
+        [disabled]="formulario.invalid || enviando() || !sesion.disponible()">
+        {{ enviando() ? 'Iniciando sesión…' : 'Iniciar sesión' }}
       </ion-button>
 
       <div class="separator">
@@ -61,13 +66,9 @@
         Continuar como invitado
       </ion-button>
 
-    </section>
+    </form>
 
     <footer class="login-footer">
-      <p>
-        ¿No tienes una cuenta?
-        <a>Regístrate</a>
-      </p>
 
       <span>Una biblioteca cercana, siempre contigo.</span>
     </footer>

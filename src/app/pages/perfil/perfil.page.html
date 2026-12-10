@@ -37,7 +37,7 @@
         </section>
       </div>
       <footer class="configuracion-pie">
-        <a class="accion-perfil" routerLink="/login">Cerrar sesión</a>
+        <button type="button" class="accion-perfil" [disabled]="cerrando()" (click)="cerrarSesion()">Cerrar sesión</button>
         <p class="frase">BookShelf · Versión de demostración</p>
       </footer>
     </main>

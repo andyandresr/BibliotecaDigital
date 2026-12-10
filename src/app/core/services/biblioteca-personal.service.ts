@@ -6,6 +6,7 @@ import type {
   FavoritoGuardado,
   PrestamoGuardado
 } from '../models/biblioteca-personal.model';
+import { SesionService } from './sesion.service';
 import { LibroService } from './libro.service';
 import type { RegistroSincronizacion, TipoColeccion } from '../models/sincronizacion.model';
 import { OfflineStorageService } from './offline-storage.service';
@@ -35,7 +36,8 @@ export class BibliotecaPersonalService implements OnDestroy {
 
   constructor(
     private readonly offlineStorage: OfflineStorageService,
-    private readonly libroService: LibroService
+    private readonly libroService: LibroService,
+    private readonly sesion: SesionService
   ) {
     this.registroSubscription = this.offlineStorage.registro$.subscribe(registro => {
       if (registro && this.estadoActual.cargado) this.publicar(this.vistaRegistro(registro));
@@ -251,8 +253,8 @@ export class BibliotecaPersonalService implements OnDestroy {
           this.offlineStorage.obtenerDato<unknown>(this.offlineStorage.claves.libros)
         ]);
 
-      const favoritos = this.leerFavoritos(favoritosGuardados);
-      const prestamos = this.leerPrestamos(prestamosGuardados);
+      const favoritos = this.leerFavoritos(favoritosGuardados ?? (this.sesion.identificado() ? [] : null));
+      const prestamos = this.leerPrestamos(prestamosGuardados ?? (this.sesion.identificado() ? [] : null));
       const descargas = this.leerDescargas(descargasGuardadas);
 
       if (favoritosGuardados === null) {

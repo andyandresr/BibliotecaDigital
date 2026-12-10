@@ -5,6 +5,7 @@ import { BibliotecaPersonalService } from '../../core/services/biblioteca-person
 import { OfflineStorageService } from '../../core/services/offline-storage.service';
 import { provideStorageDePrueba } from '../../testing/storage-de-prueba';
 
+import { SesionService } from '../../core/services/sesion.service';
 import { BuscarPage } from './buscar.page';
 
 describe('BuscarPage', () => {
@@ -13,7 +14,7 @@ describe('BuscarPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideStorageDePrueba(), provideRouter([])],
+      providers: [provideStorageDePrueba(), provideRouter([]), { provide: SesionService, useValue: { identificado: () => true, usuario: () => null } }],
     });
     fixture = TestBed.createComponent(BuscarPage);
     component = fixture.componentInstance;

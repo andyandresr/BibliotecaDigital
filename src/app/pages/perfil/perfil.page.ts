@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
+import { SesionService } from '../../core/services/sesion.service';
 import { BibliotecaPersonalService } from '../../core/services/biblioteca-personal.service';
 
 type FichaPerfil = { nombre: string; correo: string };
@@ -21,6 +22,13 @@ const INVITADO: FichaPerfil = { nombre: 'Lector invitado', correo: '' };
 export class PerfilPage {
   private readonly biblioteca = inject(BibliotecaPersonalService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly sesion = inject(SesionService);
+  readonly cerrando = signal(false);
+
+  private get clavePerfil(): string {
+    const id = this.sesion.usuario()?.id;
+    return id ? `${CLAVE_PERFIL}:${id}` : CLAVE_PERFIL;
+  }
   private readonly estado = toSignal(this.biblioteca.estado$, { initialValue: this.biblioteca.estadoActual });
 
   readonly configuracion = this.ruta.snapshot.data['configuracion'] === true;
@@ -86,13 +94,26 @@ export class PerfilPage {
     }
     try {
       const datos = { nombre, correo };
-      localStorage.setItem(CLAVE_PERFIL, JSON.stringify(datos));
+      localStorage.setItem(this.clavePerfil, JSON.stringify(datos));
       this.perfil.set(datos);
       this.editando.set(false);
       this.error.set('');
       this.mensaje.set('Perfil guardado en este dispositivo.');
     } catch {
       this.error.set('No se pudo guardar el perfil en este dispositivo.');
+    }
+  }
+
+  async cerrarSesion(): Promise<void> {
+    if (this.cerrando()) return;
+    this.error.set('');
+    this.cerrando.set(true);
+    try {
+      await this.sesion.cerrar();
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'No se pudo cerrar la sesión.');
+    } finally {
+      this.cerrando.set(false);
     }
   }
 
@@ -112,8 +133,13 @@ export class PerfilPage {
   }
 
   private leerPerfil(): FichaPerfil {
-    const texto = localStorage.getItem(CLAVE_PERFIL);
-    if (!texto) return INVITADO;
+    const texto = localStorage.getItem(this.clavePerfil);
+    const usuario = this.sesion.usuario();
+    const nombreCuenta: unknown = usuario?.user_metadata['full_name'];
+    const nombre = typeof nombreCuenta === 'string' && nombreCuenta.trim()
+      ? nombreCuenta.trim().slice(0, 70)
+      : 'Lector';
+    if (!texto) return usuario ? { nombre, correo: usuario.email ?? '' } : INVITADO;
     const datos = JSON.parse(texto) as Partial<FichaPerfil> | null;
     return datos && typeof datos.nombre === 'string' && datos.nombre.trim() && typeof datos.correo === 'string'
       ? { nombre: datos.nombre, correo: datos.correo }

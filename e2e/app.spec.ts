@@ -1,16 +1,99 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('abre BookShelf y permite explorar la biblioteca', async ({ page }) => {
+async function entrarComoInvitado(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'BookShelf', exact: true })).toBeVisible();
   await page.locator('ion-button.start-button').click();
   await expect(page).toHaveURL(/\/login$/);
   await page.locator('ion-button.guest-button').click();
   await expect(page).toHaveURL(/\/tabs\/inicio$/);
-  await expect(page.locator('ion-tab-button[tab="buscar"]')).toBeVisible();
+}
+
+async function abrirBuscar(page: Page) {
   await page.locator('ion-tab-button[tab="buscar"]').click();
   await expect(page).toHaveURL(/\/tabs\/buscar$/);
-  await page.getByText('Compartir libros', { exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Compartir libros' })).toBeVisible();
-  await expect(page.getByText('Esta función está disponible en la aplicación Android.')).toBeVisible();
+}
+
+test('el invitado explora y recibe avisos sin guardar solicitudes', async ({ page }) => {
+  await entrarComoInvitado(page);
+  await abrirBuscar(page);
+  await expect(page.getByText('Compartir libros', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Añadir a favoritos: El principito' }).click();
+  const aviso = page.getByRole('alertdialog');
+  await expect(aviso).toContainText('Inicia sesión para guardar este libro en tus favoritos.');
+  await aviso.getByRole('button', { name: 'Seguir explorando' }).click();
+  await expect(aviso).toHaveCount(0);
+  await page.getByRole('button', { name: 'Préstamo de El principito' }).click();
+  await expect(aviso).toContainText('Inicia sesión para solicitar este préstamo.');
+  await aviso.getByRole('button', { name: 'Seguir explorando' }).click();
+  await expect(aviso).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Favorito pendiente:/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Préstamo pendiente:/ })).toHaveCount(0);
+
+  await page.locator('ion-tab-button[tab="favoritos"]').click();
+  await expect(page.getByText('Aún no tienes favoritos.')).toBeVisible();
+  await page.locator('ion-tab-button[tab="prestamos"]').click();
+  await expect(page.getByText('Aún no tienes préstamos.')).toBeVisible();
+  await page.locator('ion-tab-button[tab="perfil"]').click();
+  await expect(page.getByRole('heading', { name: 'Invitado' })).toBeVisible();
+  await page.getByText('Identificarse', { exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto('/compartir');
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('el lector inicia sesión, accede a su perfil y vuelve a invitado al cerrar', async ({ page }) => {
+  const url = 'https://bookshelfprueba.supabase.co';
+  const usuario = {
+    id: 'c0426a8d-30cc-4c65-a62d-90dcff12e889',
+    email: 'lector@example.test',
+    aud: 'authenticated',
+    user_metadata: { full_name: 'Lucía de Prueba' },
+  };
+  let llamadasLogin = 0;
+  let llamadasLogout = 0;
+  await page.route('**/assets/supabase.config.json', route =>
+    route.fulfill({ json: { url, publishableKey: 'sb_publishable_prueba_aislada' } }));
+  await page.route(url + '/auth/v1/**', async route => {
+    const peticion = route.request();
+    const path = new URL(peticion.url()).pathname;
+    const headers = { 'access-control-allow-origin': '*' };
+    if (peticion.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: {
+        ...headers,
+        'access-control-allow-headers': '*',
+        'access-control-allow-methods': 'POST, GET, OPTIONS',
+      } });
+    } else if (path.endsWith('/token')) {
+      llamadasLogin++;
+      expect(peticion.postDataJSON()).toMatchObject({ email: usuario.email, password: 'clave-de-prueba' });
+      await route.fulfill({ headers, json: {
+        access_token: 'token-de-prueba', refresh_token: 'refresh-de-prueba', expires_in: 3600,
+        token_type: 'bearer', user: usuario,
+      } });
+    } else if (path.endsWith('/logout')) {
+      llamadasLogout++;
+      await route.fulfill({ headers, status: 204 });
+    } else {
+      await route.fulfill({ headers, status: 404, json: { message: 'Ruta no prevista' } });
+    }
+  });
+  await page.goto('/login');
+  await page.locator('ion-input#email input').fill(usuario.email);
+  await page.locator('ion-input#password input').fill('clave-de-prueba');
+  await page.locator('ion-button.login-button').click();
+  await expect(page).toHaveURL(/\/tabs\/inicio$/);
+  expect(llamadasLogin).toBe(1);
+  await abrirBuscar(page);
+  await expect(page.getByText('Compartir libros', { exact: true })).toBeVisible();
+  await page.locator('ion-tab-button[tab="perfil"]').click();
+  await expect(page.getByText(usuario.email, { exact: true })).toBeVisible();
+  await expect(page.getByText('Lucía de Prueba', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Configuración' }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page).toHaveURL(/\/tabs\/inicio$/);
+  expect(llamadasLogout).toBe(1);
+  await page.locator('ion-tab-button[tab="perfil"]').click();
+  await expect(page.getByRole('heading', { name: 'Invitado' })).toBeVisible();
+  await expect(page.getByText(usuario.email, { exact: true })).toHaveCount(0);
 });

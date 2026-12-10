@@ -30,6 +30,7 @@ import {
   personOutline
 } from 'ionicons/icons';
 
+import { SesionService } from './core/services/sesion.service';
 import { SincronizacionService } from './core/services/sincronizacion.service';
 import { NetworkService } from './core/services/network.service';
 import { AvisoSincronizacionInicioService } from './pages/inicio/aviso-sincronizacion-inicio.service';
@@ -86,8 +87,10 @@ export class AppComponent {
       personOutline
     });
 
-    avisoSincronizacionInicio.iniciar();
-    this.sincronizacionService.iniciar();
+    if (inject(SesionService).identificado()) {
+      avisoSincronizacionInicio.iniciar();
+      this.sincronizacionService.iniciar();
+    }
     void this.networkService.inicializarConexion();
   }
 }

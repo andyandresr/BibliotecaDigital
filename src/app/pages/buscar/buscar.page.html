@@ -5,9 +5,11 @@
       <span class="eyebrow">DESCUBRE TU PRÓXIMA LECTURA</span>
       <h1>Buscar libros</h1>
       <p>Encuentra historias, conocimientos y nuevas ideas.</p>
-      <ion-button type="button" size="small" fill="outline" class="archivos-link" routerLink="/compartir">
-        Compartir libros
-      </ion-button>
+      @if (sesion.identificado()) {
+        <ion-button type="button" size="small" fill="outline" class="archivos-link" routerLink="/compartir">
+          Compartir libros
+        </ion-button>
+      }
     </section>
 
     <section class="search-controls">
@@ -108,9 +110,9 @@
 
               <span
                 class="availability"
-                [class.unavailable]="estado.cargado && !estaDisponible(libro)">
+                [class.unavailable]="!estaDisponible(libro)">
                 <span class="availability-dot" aria-hidden="true"></span>
-                @if (!estado.cargado) {
+                @if (sesion.identificado() && !estado.cargado) {
                   Comprobando préstamos…
                 } @else if (tienePrestamo(libro)) {
                   En tus préstamos

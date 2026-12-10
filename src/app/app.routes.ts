@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { requiereLector } from './core/services/acceso-lector.guard';
 
 export const routes: Routes = [
   {
@@ -24,11 +25,13 @@ export const routes: Routes = [
   },
   {
     path: 'favoritos',
-    loadComponent: () => import('./pages/favoritos/favoritos.page').then((m) => m.FavoritosPage),
+    redirectTo: '/tabs/favoritos',
+    pathMatch: 'full',
   },
   {
     path: 'prestamos',
-    loadComponent: () => import('./pages/prestamos/prestamos.page').then((m) => m.PrestamosPage),
+    redirectTo: '/tabs/prestamos',
+    pathMatch: 'full',
   },
   {
     path: 'buscar',
@@ -36,15 +39,18 @@ export const routes: Routes = [
   },
   {
     path: 'compartir',
+    canActivate: [requiereLector],
     loadComponent: () => import('./pages/compartir/compartir.page').then((m) => m.CompartirPage),
   },
   {
     path: 'configuracion',
+    canActivate: [requiereLector],
     data: { configuracion: true },
     loadComponent: () => import('./pages/perfil/perfil.page').then((m) => m.PerfilPage),
   },
   {
     path: 'perfil',
-    loadComponent: () => import('./pages/perfil/perfil.page').then((m) => m.PerfilPage),
+    redirectTo: '/tabs/perfil',
+    pathMatch: 'full',
   },
 ];

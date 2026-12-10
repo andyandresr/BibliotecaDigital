@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { SesionService } from './sesion.service';
 import { Storage } from '@ionic/storage-angular';
 import { BehaviorSubject } from 'rxjs';
 import type { Libro } from '../models/libro.model';
@@ -39,7 +40,12 @@ export class OfflineStorageService {
     return this.registroSubject.value;
   }
 
-  constructor(private readonly storage: Storage) {}
+  constructor(private readonly storage: Storage, private readonly sesion: SesionService) {}
+
+  private claveLocal(clave: string): string {
+    const usuario = this.sesion.usuario()?.id;
+    return usuario ? `bookshelf_lector:${usuario}:${clave}` : clave;
+  }
 
   private async obtenerInstancia(): Promise<Storage> {
     if (this.instanciaStorage) {
@@ -75,7 +81,7 @@ export class OfflineStorageService {
   }
 
   private async leerRegistro(storage: Storage): Promise<RegistroSincronizacion> {
-    const registro = await storage.get(this.claves.sincronizacion) as RegistroSincronizacion | null;
+    const registro = await storage.get(this.claveLocal(this.claves.sincronizacion)) as RegistroSincronizacion | null;
 
     if (registro === null || registro === undefined) {
       return { version: 1, colecciones: {}, pendientes: [], confirmadas: [] };
@@ -99,7 +105,7 @@ export class OfflineStorageService {
   }
 
   private async guardarRegistro(storage: Storage, registro: RegistroSincronizacion): Promise<void> {
-    await storage.set(this.claves.sincronizacion, registro);
+    await storage.set(this.claveLocal(this.claves.sincronizacion), registro);
     this.publicarResumen(registro);
   }
 
@@ -122,7 +128,7 @@ export class OfflineStorageService {
         }
       }
 
-      await storage.set(clave, valor);
+      await storage.set(this.claveLocal(clave), valor);
     });
   }
 
@@ -138,7 +144,7 @@ export class OfflineStorageService {
         }
       }
 
-      const valor = await storage.get(clave);
+      const valor = await storage.get(this.claveLocal(clave));
       return valor === null || valor === undefined ? null : valor as T;
     });
   }
@@ -159,7 +165,7 @@ export class OfflineStorageService {
         }
       }
 
-      await storage.remove(clave);
+      await storage.remove(this.claveLocal(clave));
     });
   }
 
@@ -175,7 +181,7 @@ export class OfflineStorageService {
     if (Object.prototype.hasOwnProperty.call(registro.colecciones, tipo)) {
       return registro.colecciones[tipo] ?? [];
     }
-    const anterior: unknown = await storage.get(this.claveColeccion(tipo));
+    const anterior: unknown = await storage.get(this.claveLocal(this.claveColeccion(tipo)));
     if (anterior == null) return [];
     if (!Array.isArray(anterior)) throw new Error('La colección local no tiene un formato válido.');
     return anterior as RegistroSincronizable[];

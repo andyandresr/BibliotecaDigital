@@ -7,7 +7,7 @@
           <span class="offline-notice-dot" aria-hidden="true"></span>
           <div>
             <strong>Estás sin conexión</strong>
-            <p>Puedes seguir usando BookShelf. Tus solicitudes se guardan localmente y se enviarán al recuperar la conexión.</p>
+            <p>{{ sesion.identificado() ? 'Puedes seguir usando BookShelf. Tus solicitudes se guardan localmente y se enviarán al recuperar la conexión.' : 'Puedes seguir explorando el catálogo disponible en este dispositivo.' }}</p>
           </div>
         </section>
       }
