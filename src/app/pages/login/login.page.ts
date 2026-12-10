@@ -2,16 +2,18 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonContent, IonInput } from '@ionic/angular';
 import { RouterLink } from '@angular/router';
+import { RegistroComponent } from './registro.component';
 import { SesionService } from '../../core/services/sesion.service';
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
-  imports: [IonContent, IonButton, IonInput, FormsModule, RouterLink],
+  imports: [IonContent, IonButton, IonInput, FormsModule, RouterLink, RegistroComponent],
 })
 export class LoginPage {
   readonly sesion = inject(SesionService);
+  readonly registroAbierto = signal(false);
   readonly enviando = signal(false);
   readonly error = signal('');
   correo = '';

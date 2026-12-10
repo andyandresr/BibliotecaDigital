@@ -1,0 +1,32 @@
+<ion-modal [isOpen]="abierto()" (didDismiss)="alCerrar()" aria-labelledby="titulo-registro">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar>
+        <ion-title id="titulo-registro">{{ enviado() ? 'Confirma tu correo' : 'Crea tu cuenta' }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      @if (enviado()) {
+        <section class="confirmacion">
+          <p role="status">Si el correo es válido para el registro, recibirás un enlace de confirmación. Ábrelo en este dispositivo y vuelve a BookShelf.</p>
+          <ion-button type="button" (click)="alCerrar()">Volver a iniciar sesión</ion-button>
+          <ion-button class="secundario" type="button" fill="clear" (click)="otroCorreo()">Usar otro correo</ion-button>
+        </section>
+      } @else {
+        <form #datos="ngForm" (ngSubmit)="enviar()">
+          <ion-input name="nombre" label="Nombre" labelPlacement="stacked" fill="outline"
+            autocomplete="name" required maxlength="70" [(ngModel)]="nombre" />
+          <ion-input name="correoRegistro" label="Correo electrónico" labelPlacement="stacked" fill="outline"
+            type="email" autocomplete="email" required email maxlength="150" [(ngModel)]="correo" />
+          <ion-input name="claveRegistro" label="Contraseña" labelPlacement="stacked" fill="outline"
+            type="password" autocomplete="new-password" required minlength="8" maxlength="72" [(ngModel)]="password" />
+          <ion-input name="confirmarClave" label="Repite la contraseña" labelPlacement="stacked" fill="outline"
+            type="password" autocomplete="new-password" required minlength="8" maxlength="72" [(ngModel)]="confirmar" />
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+          <ion-button type="submit" [disabled]="datos.invalid || trabajando()">Crear cuenta</ion-button>
+          <ion-button class="secundario" type="button" fill="clear" (click)="alCerrar()">Cancelar</ion-button>
+        </form>
+      }
+    </ion-content>
+  </ng-template>
+</ion-modal>

@@ -10,4 +10,10 @@ Esta rama de prueba conserva la sincronización AP4 local. Supabase se usa únic
 
 El cierre de sesión del lector afecta solo a la sesión actual. La biblioteca de fichas se almacena localmente por lector, y los PDF/EPUB importados por Wi-Fi Direct siguen siendo archivos de este dispositivo. El proyecto de Supabase no recibe esos archivos.
 
-El backend AP4 actual sigue siendo una API de demostración para el emulador. No se debe publicar en internet ni usar para datos reales. Registro público, recuperación de contraseñas, migración de las colecciones y roles de administrador quedan para otra etapa.
+El backend AP4 actual sigue siendo una API de demostración para el emulador. No se debe publicar en internet ni usar para datos reales. Recuperación de contraseñas, migración de las colecciones y roles de administrador quedan para otra etapa.
+
+## Registro desde Android
+
+El enlace Regístrate usa Supabase Auth con confirmación por correo y retorno PKCE. En Authentication → URL Configuration, añade com.bookshelf.andyandresr://auth/confirm como redirección exacta. La app no necesita claves secretas ni enlaces con comodines.
+
+El proveedor de correo integrado de Supabase solo entrega a miembros autorizados del proyecto. Antes de permitir que se registren lectores externos, configura un proveedor SMTP propio en Authentication → Emails → SMTP Settings. Conserva la confirmación de correo activada. No se validó una entrega real a lectores externos.

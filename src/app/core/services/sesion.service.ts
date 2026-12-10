@@ -1,4 +1,6 @@
 import { Injectable, signal } from '@angular/core';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 
 @Injectable({ providedIn: 'root' })
@@ -9,6 +11,7 @@ export class SesionService {
   private cambiando = false;
 
   readonly disponible = this.habilitado.asReadonly();
+  readonly errorEnlace = signal('');
   readonly usuario = () => this.sesion()?.user ?? null;
   readonly identificado = () => this.usuario() !== null;
 
@@ -26,11 +29,18 @@ export class SesionService {
         || destino.pathname !== '/' || destino.search || destino.hash) return;
 
       this.cliente = createClient(destino.origin, config.publishableKey, {
-        auth: { detectSessionInUrl: false, storageKey: 'bookshelf_supabase_session_v1' }
+        auth: { detectSessionInUrl: false, flowType: 'pkce', storageKey: 'bookshelf_supabase_session_v1' }
       });
       this.habilitado.set(true);
       const { data } = await this.cliente.auth.getSession();
       this.sesion.set(data.session);
+      if (Capacitor.getPlatform() === 'android') {
+        await App.addListener('appUrlOpen', evento => { void this.validarEnlace(evento.url); });
+        const arranque = await App.getLaunchUrl();
+        if (arranque?.url) void this.validarEnlace(arranque.url);
+      } else if (location.pathname === '/login' && new URLSearchParams(location.search).has('code')) {
+        void this.validarEnlace(location.href);
+      }
       this.cliente.auth.onAuthStateChange((evento, sesion) => {
         if (this.cambiando) return;
         if ((sesion?.user.id ?? null) !== (this.usuario()?.id ?? null)) {
@@ -57,6 +67,62 @@ export class SesionService {
           : 'No se pudo conectar con Supabase. Inténtalo de nuevo.');
       }
       location.replace('/tabs/inicio');
+    } finally {
+      this.cambiando = false;
+    }
+  }
+
+  async registrar(nombre: string, correo: string, password: string): Promise<void> {
+    if (!this.cliente) throw new Error('El registro aún no está conectado a Supabase.');
+    const fullName = nombre.trim();
+    if (!fullName || fullName.length > 70) throw new Error('Escribe el nombre que quieres mostrar.');
+    this.cambiando = true;
+    try {
+      const { data, error } = await this.cliente.auth.signUp({
+        email: correo.trim().toLowerCase(),
+        password,
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: Capacitor.getPlatform() === 'android'
+            ? 'com.bookshelf.andyandresr://auth/confirm'
+            : location.origin + '/login',
+        },
+      });
+      if (error) {
+        if (error.code === 'email_address_not_authorized') {
+          throw new Error('Este correo no está habilitado en el proyecto de prueba.');
+        }
+        if (error.status === 429) throw new Error('Espera unos minutos antes de intentarlo otra vez.');
+        if (error.code === 'weak_password') throw new Error('Escoge una contraseña más segura.');
+        throw new Error('No se pudo completar el registro. Revisa tus datos o intenta más tarde.');
+      }
+      if (data.session) location.replace('/tabs/inicio');
+    } finally {
+      this.cambiando = false;
+    }
+  }
+
+  private async validarEnlace(valor: string): Promise<void> {
+    if (!this.cliente || this.cambiando || this.identificado()) return;
+    let destino: URL;
+    try { destino = new URL(valor); } catch { return; }
+    const nativo = Capacitor.getPlatform() === 'android';
+    if (nativo ? destino.protocol !== 'com.bookshelf.andyandresr:' ||
+      destino.host !== 'auth' || destino.pathname !== '/confirm'
+      : destino.origin !== location.origin || destino.pathname !== '/login') return;
+    const codigo = destino.searchParams.get('code');
+    if (!codigo || !/^[a-z0-9-]{12,180}$/i.test(codigo)) return;
+    this.cambiando = true;
+    try {
+      const { data, error } = await this.cliente.auth.exchangeCodeForSession(codigo);
+      if (error || !data.session) {
+        this.errorEnlace.set('Si ya confirmaste tu correo, inicia sesión con tu contraseña.');
+        if (!nativo) history.replaceState(null, '', '/login');
+        return;
+      }
+      location.replace('/tabs/inicio');
+    } catch {
+      this.errorEnlace.set('No se pudo abrir el enlace. Prueba iniciar sesión con tu contraseña.');
     } finally {
       this.cambiando = false;
     }

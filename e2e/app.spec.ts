@@ -97,3 +97,47 @@ test('el lector inicia sesión, accede a su perfil y vuelve a invitado al cerrar
   await expect(page.getByRole('heading', { name: 'Invitado' })).toBeVisible();
   await expect(page.getByText(usuario.email, { exact: true })).toHaveCount(0);
 });
+
+test('Regístrate abre el formulario y solicita confirmación con el nombre elegido', async ({ page }) => {
+  const url = 'https://bookshelfprueba.supabase.co';
+  let solicitudes = 0;
+  await page.route('**/assets/supabase.config.json', route =>
+    route.fulfill({ json: { url, publishableKey: 'sb_publishable_prueba_aislada' } }));
+  await page.route(url + '/auth/v1/signup**', async route => {
+    const peticion = route.request();
+    const headers = { 'access-control-allow-origin': '*' };
+    if (peticion.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: {
+        ...headers, 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS',
+      } });
+      return;
+    }
+    solicitudes++;
+    expect(peticion.postDataJSON()).toMatchObject({
+      email: 'nueva@example.test', data: { full_name: 'Lectora de prueba' },
+      code_challenge_method: 's256',
+    });
+    await route.fulfill({ headers, json: {
+      id: '56a2bf4c-df14-4840-b8d2-43b61305d692',
+      email: 'nueva@example.test', aud: 'authenticated',
+    } });
+  });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Regístrate' }).click();
+  const modal = page.locator('ion-modal');
+  await expect(modal.getByText('Crea tu cuenta')).toBeVisible();
+  await modal.locator('ion-input[name="nombre"] input').fill('Lectora de prueba');
+  await modal.locator('ion-input[name="correoRegistro"] input').fill('nueva@example.test');
+  await modal.locator('ion-input[name="claveRegistro"] input').fill('clave-de-prueba');
+  await modal.locator('ion-input[name="confirmarClave"] input').fill('clave-diferente');
+  await modal.getByText('Crear cuenta', { exact: true }).click();
+  await expect(modal.getByRole('alert')).toHaveText('Las contraseñas no coinciden.');
+  expect(solicitudes).toBe(0);
+  await modal.locator('ion-input[name="confirmarClave"] input').fill('clave-de-prueba');
+  await modal.getByText('Crear cuenta', { exact: true }).click();
+  await expect(modal.getByText('Confirma tu correo')).toBeVisible();
+  expect(solicitudes).toBe(1);
+  await modal.getByText('Volver a iniciar sesión', { exact: true }).click();
+  await expect(modal).toBeHidden();
+  await expect(page).toHaveURL(/\/login$/);
+});

@@ -42,7 +42,7 @@
         ></ion-input>
       </div>
 
-      @if (error()) { <p role="alert">{{ error() }}</p> }
+      @if (error() || sesion.errorEnlace()) { <p role="alert">{{ error() || sesion.errorEnlace() }}</p> }
       @if (!sesion.disponible()) {
         <p role="status">El inicio de sesión de prueba aún no está conectado.</p>
       }
@@ -69,9 +69,11 @@
     </form>
 
     <footer class="login-footer">
+      <p>¿No tienes una cuenta? <button type="button" class="enlace-registro" (click)="registroAbierto.set(true)">Regístrate</button></p>
 
       <span>Una biblioteca cercana, siempre contigo.</span>
     </footer>
 
   </main>
+  <app-registro [abierto]="registroAbierto()" (cerrada)="registroAbierto.set(false)" />
 </ion-content>
