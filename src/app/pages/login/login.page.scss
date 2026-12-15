@@ -1,10 +1,10 @@
 
 :host {
   --navy: #17324d;
-  --cream: #f7f4ed;
+  --cream: var(--bs-papel);
   --teal: #2f7c78;
   --orange: #e7a45b;
-  --blue-gray: #526273;
+  --blue-gray: var(--bs-mutado);
 
   display: block;
   height: 100%;
@@ -41,7 +41,7 @@
 
 .login-header h1 {
   margin: 0;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-family: 'Inter', sans-serif;
   font-size: 30px;
   font-weight: 700;
@@ -49,7 +49,7 @@
 
 .welcome-title {
   margin: 30px 0 8px;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-family: 'Inter', sans-serif;
   font-size: 23px;
   font-weight: 700;
@@ -78,17 +78,17 @@
 }
 
 .field-group label {
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-family: 'Inter', sans-serif;
   font-size: 14px;
   font-weight: 600;
 }
 
 .field-group ion-input {
-  --background: #ffffff;
-  --color: var(--navy);
+  --background: var(--bs-superficie);
+  --color: var(--bs-tinta);
   --placeholder-color: #89939d;
-  --border-color: #d9dedf;
+  --border-color: var(--bs-borde);
   --border-radius: 10px;
   --highlight-color-focused: var(--teal);
   font-family: 'Inter', sans-serif;
@@ -195,7 +195,7 @@
 .enlace-registro {
   padding: 0;
   background: transparent;
-  color: #17324d;
+  color: var(--bs-tinta);
   font: inherit;
   font-weight: 700;
   text-decoration: underline;

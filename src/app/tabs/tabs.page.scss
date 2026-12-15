@@ -1,11 +1,11 @@
 
 ion-tabs {
-  background: #F7F4ED;
+  background: var(--bs-papel);
 }
 
 ion-tab-bar {
-  --background: #F7F4ED;
-  --border: 1px solid #E1E5E3;
+  --background: var(--bs-papel);
+  --border: 1px solid var(--bs-borde);
 
   height: 76px;
   padding: 6px 8px 8px;
@@ -13,7 +13,7 @@ ion-tab-bar {
 }
 
 ion-tab-button {
-  --color: #526273;
+  --color: var(--bs-mutado);
   --color-selected: #2F7C78;
 
   --padding-top: 8px;
@@ -35,8 +35,8 @@ ion-tab-button ion-label {
 .perfil-tab-icon { display: none; }
 
 ion-tab-bar:has(ion-tab-button[tab='perfil'].tab-selected) {
-  --background: #fff;
-  --border: 1px solid #dce4ea;
+  --background: var(--bs-superficie);
+  --border: 1px solid var(--bs-borde);
   padding: 12px 0;
 
   ion-tab-button {

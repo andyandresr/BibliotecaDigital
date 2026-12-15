@@ -29,7 +29,7 @@
     <section class="favorites-list-section" [attr.aria-busy]="cargandoFavoritos">
       <div class="section-heading">
         <h3>Tu lista de favoritos</h3>
-        <span>Desliza para eliminar</span>
+        <span>Lecturas recientes primero</span>
       </div>
 
       @if (cargandoFavoritos) {
@@ -57,8 +57,10 @@
 
         <ion-list class="favorites-list">
           @for (libro of libros; track claveFavorito(libro)) {
+            <div class="celda-favorito">
             <ion-item-sliding>
               <ion-item lines="none" class="favorite-item">
+                <div class="cuerpo-favorito">
                 <div
                   class="book-mini-cover"
                   [style.transform]="'scale(' + libro.zoom + ')'"
@@ -66,63 +68,34 @@
                   (touchstart)="iniciarZoom($event, libro)"
                   (touchmove)="actualizarZoom($event, libro)"
                   (touchend)="finalizarZoom()"
-                  (touchcancel)="finalizarZoom()"
-                  aria-label="Pellizca con dos dedos para ampliar la portada">
-                  <span>BOOK</span>
-                  <strong>{{ libro.titulo }}</strong>
+                  (touchcancel)="finalizarZoom()">
+                  @if (edicion(libro); as id) {
+                    <button type="button" class="bs-portada-abrir" [attr.aria-label]="'Abrir ' + libro.titulo" (click)="abrirLibro(id, $event)">
+                      <img class="bs-portada-imagen" [src]="'assets/libros/portadas/' + id + '.svg'" alt="" loading="lazy">
+                    </button>
+                  } @else {
+                    <span>BOOKSHELF</span>
+                    <strong>{{ libro.titulo }}</strong>
+                    <small>{{ libro.autor }}</small>
+                  }
                 </div>
 
-                <ion-label>
-                  <h3>{{ libro.titulo }}</h3>
-                  <p>{{ libro.autor }}</p>
+                <div class="pie-favorito">
                   <span class="book-category">{{ libro.categoria }}</span>
-                  @if (estaGuardado(libro)) {
-                    <p class="offline-available">Disponible sin conexión</p>
-                  }
-                  @if (descargaPendiente(libro)) {
-                    <p class="book-feedback" role="status" aria-live="polite">
-                      La descarga se iniciará cuando recuperes la conexión a internet.
-                    </p>
-                  }
-                  @if (mensajes[claveFavorito(libro)]) {
-                    <p class="book-feedback" role="status" aria-live="polite">
-                      {{ mensajes[claveFavorito(libro)] }}
-                    </p>
-                  }
-                </ion-label>
-
-                <div slot="end" class="book-actions">
-                  <ion-button
-                    type="button"
-                    fill="outline"
-                    size="small"
-                    class="offline-button"
-                    [disabled]="ocupado || descargaPendiente(libro)"
-                    [attr.aria-busy]="operandoClave === claveFavorito(libro)"
-                    [attr.aria-label]="(descargaPendiente(libro) ? 'Ficha pendiente: ' : estaGuardado(libro) ? 'Quitar descarga de ' : 'Descargar ficha: ') + libro.titulo"
-                    (click)="cambiarDescarga(libro, $event)">
-                    @if (operandoClave === claveFavorito(libro)) {
-                      {{ accionOffline === 'quitar' ? 'Quitando…' : 'Solicitando…' }}
-                    } @else if (descargaPendiente(libro)) {
-                      En espera
-                    } @else {
-                      {{ estaGuardado(libro) ? 'Quitar descarga' : 'Descargar' }}
-                    }
-                  </ion-button>
-
-                  @if (estaGuardado(libro)) {
-                    <ion-button
-                      type="button"
-                      fill="clear"
-                      size="small"
-                      class="view-button"
-                      [disabled]="ocupado"
-                      [attr.aria-expanded]="fichaAbiertaClave === claveFavorito(libro)"
-                      [attr.aria-label]="'Ver ficha guardada de ' + libro.titulo"
-                      (click)="alternarFicha(libro, $event)">
-                      {{ fichaAbiertaClave === claveFavorito(libro) ? 'Cerrar ficha' : 'Ver ficha' }}
-                    </ion-button>
-                  }
+                  <button type="button" class="opciones-favorito" [attr.aria-label]="'Opciones de ' + libro.titulo" aria-haspopup="dialog" [attr.aria-expanded]="libroDelMenu === libro" (click)="abrirMenu(libro, $event)">
+                    <span aria-hidden="true">•••</span>
+                  </button>
+                </div>
+                @if (descargaPendiente(libro)) {
+                  <p class="book-feedback" role="status" aria-live="polite">
+                    La descarga se iniciará cuando recuperes la conexión a internet.
+                  </p>
+                }
+                @if (mensajes[claveFavorito(libro)]) {
+                  <p class="book-feedback" role="status" aria-live="polite">
+                    {{ mensajes[claveFavorito(libro)] }}
+                  </p>
+                }
                 </div>
               </ion-item>
 
@@ -146,6 +119,7 @@
                 <p><strong>Categoría:</strong> {{ ficha.categoria }}</p>
               </section>
             }
+            </div>
           } @empty {
             <div class="empty-favorites">
               <div class="empty-mark" aria-hidden="true">
@@ -161,6 +135,39 @@
       }
     </section>
 
+    <ion-popover [isOpen]="libroDelMenu !== null" [event]="eventoMenu" [showBackdrop]="false" reference="event" class="menu-favorito" (didDismiss)="cerrarMenu()">
+      <ng-template>
+        @if (libroDelMenu; as libro) {
+          <section class="bs-menu-panel" [attr.aria-label]="'Acciones para ' + libro.titulo">
+            <header class="bs-menu-cabecera">
+              <small>Favoritos</small>
+              <strong>{{ libro.titulo }}</strong>
+              @if (estaGuardado(libro)) { <small>Ficha disponible sin conexión</small> }
+            </header>
+            <button type="button" class="bs-menu-fila"
+              [disabled]="ocupado || descargaPendiente(libro)"
+              [attr.aria-busy]="operandoClave === claveFavorito(libro)"
+              [attr.aria-label]="(descargaPendiente(libro) ? 'Ficha pendiente: ' : estaGuardado(libro) ? 'Quitar descarga de ' : 'Descargar ficha: ') + libro.titulo"
+              (click)="usarMenu(libro, 'descarga', $event)">
+              <ion-icon name="cloud-download-outline" aria-hidden="true"></ion-icon>
+              <span>{{ descargaPendiente(libro) ? 'Descarga en espera' : estaGuardado(libro) ? 'Quitar descarga de ficha' : 'Descargar ficha' }}</span>
+            </button>
+            @if (estaGuardado(libro)) {
+              <button type="button" class="bs-menu-fila" [disabled]="ocupado"
+                [attr.aria-expanded]="fichaAbiertaClave === claveFavorito(libro)"
+                [attr.aria-label]="'Ver ficha guardada de ' + libro.titulo" (click)="usarMenu(libro, 'ficha', $event)">
+                <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+                <span>{{ fichaAbiertaClave === claveFavorito(libro) ? 'Cerrar ficha' : 'Ver ficha' }}</span>
+              </button>
+            }
+            <button type="button" class="bs-menu-fila bs-menu-peligro" [disabled]="ocupado" (click)="usarMenu(libro, 'quitar', $event)">
+              <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+              <span>Quitar de favoritos</span>
+            </button>
+          </section>
+        }
+      </ng-template>
+    </ion-popover>
     <footer class="favorites-footer">
       <p>
         Desliza un libro hacia la izquierda para quitarlo de favoritos.

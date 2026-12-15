@@ -10,6 +10,11 @@
         <p class="subtitulo">Tu biblioteca, a tu manera.</p>
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         <section class="opciones" aria-label="Preferencias de cuenta">
+            <button type="button" class="opcion" role="switch" [attr.aria-checked]="tema.oscuro()" (click)="tema.cambiar(!tema.oscuro())">
+              <img src="assets/images/perfil/accesibilidad.svg" alt="" aria-hidden="true" />
+              <span>Modo oscuro</span>
+              <span>{{ tema.oscuro() ? 'Sí' : 'No' }}</span>
+            </button>
           @for (opcion of secciones; track opcion.id) {
             @if (opcion.id === 'cuenta') {
               <a class="opcion" routerLink="/tabs/perfil" [queryParams]="{ editar: '1' }">

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
+import { TemaService } from '../../core/services/tema.service';
 import { SesionService } from '../../core/services/sesion.service';
 import { BibliotecaPersonalService } from '../../core/services/biblioteca-personal.service';
 
@@ -23,6 +24,7 @@ export class PerfilPage {
   private readonly biblioteca = inject(BibliotecaPersonalService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly sesion = inject(SesionService);
+  readonly tema = inject(TemaService);
   readonly cerrando = signal(false);
 
   private get clavePerfil(): string {

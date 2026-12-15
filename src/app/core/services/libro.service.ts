@@ -62,6 +62,26 @@ export class LibroService {
       destacado: false
     },
     {
+      id: 'lazarillo-de-tormes',
+      titulo: 'Lazarillo de Tormes',
+      autor: 'Anónimo',
+      categoria: 'Novela',
+      disponible: true,
+      colorPortada: 'cover-green',
+      iniciales: 'LT',
+      destacado: false
+    },
+    {
+      id: 'miau',
+      titulo: 'Miau',
+      autor: 'Benito Pérez Galdós',
+      categoria: 'Novela',
+      disponible: true,
+      colorPortada: 'cover-blue',
+      iniciales: 'MI',
+      destacado: false
+    },
+    {
       id: 'cien-anos-de-soledad',
       titulo: 'Cien años de soledad',
       autor: 'Gabriel García Márquez',

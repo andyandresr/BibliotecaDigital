@@ -1,9 +1,9 @@
 :host {
   --navy: #17324d;
-  --cream: #f7f4ed;
+  --cream: var(--bs-papel);
   --teal: #2f7c78;
   --orange: #e7a45b;
-  --blue-gray: #526273;
+  --blue-gray: var(--bs-mutado);
 
   display: block;
   height: 100%;
@@ -34,7 +34,7 @@
 
 .greeting h2 {
   margin: 8px 0 6px;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: 25px;
   font-weight: 700;
 }
@@ -53,8 +53,8 @@
 
 .book-search {
   padding: 0;
-  --background: #fff;
-  --color: var(--navy);
+  --background: var(--bs-superficie);
+  --color: var(--bs-tinta);
   --placeholder-color: #89939d;
   --icon-color: var(--teal);
   --border-radius: 12px;
@@ -75,7 +75,7 @@
 
 .section-heading h3 {
   margin: 5px 0 0;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: 18px;
   font-weight: 700;
 }
@@ -96,7 +96,7 @@
   height: 32px;
   margin: 0;
   padding: 0 13px;
-  border: 1px solid #d9dedf;
+  border: 1px solid var(--bs-borde);
   border-radius: 18px;
   background: transparent;
   color: var(--blue-gray);
@@ -128,7 +128,7 @@
   margin: 0;
   border-radius: 11px;
   overflow: hidden;
-  background: #fff;
+  background: var(--bs-superficie);
   box-shadow: 0 3px 12px rgba(23, 50, 77, 0.07);
 }
 
@@ -186,7 +186,7 @@
 
 .book-card h4 {
   margin: 0 0 5px;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
@@ -203,7 +203,7 @@
   display: inline-block;
   padding: 4px 8px;
   border-radius: 10px;
-  background: #edf3ef;
+  background: var(--bs-suave);
   color: var(--teal);
   font-size: 9px;
   font-weight: 600;
@@ -211,9 +211,9 @@
 
 .guest-notice {
   padding: 15px;
-  border: 1px solid #e5ded0;
+  border: 1px solid var(--bs-borde);
   border-radius: 12px;
-  background: #fff;
+  background: var(--bs-superficie);
 }
 
 .guest-notice p {
@@ -266,7 +266,7 @@
 
 .contextual-menu {
   padding: 10px;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: 11px;
 }
 
@@ -283,12 +283,12 @@
   grid-column: 1 / -1;
   padding: 26px 15px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--bs-superficie);
   text-align: center;
 }
 
 .empty-results h3 {
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: 16px;
 }
 

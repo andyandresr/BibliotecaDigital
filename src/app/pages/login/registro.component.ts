@@ -1,24 +1,27 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, IonContent, IonHeader, IonInput, IonModal, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonModal, IonTitle, IonToolbar } from '@ionic/angular';
+import { closeOutline } from 'ionicons/icons';
 import { SesionService } from '../../core/services/sesion.service';
 
 @Component({
   standalone: true,
   selector: 'app-registro',
-  imports: [FormsModule, IonButton, IonContent, IonHeader, IonInput, IonModal, IonTitle, IonToolbar],
+  imports: [FormsModule, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonModal, IonTitle, IonToolbar],
   templateUrl: './registro.component.html',
   styles: [`
     ion-modal { --width: min(100%, 450px); --height: min(100%, 640px); --border-radius: 18px; }
-    ion-content { --background: #f7f4ed; }
-    form, .confirmacion { display: grid; gap: 14px; padding: 20px; color: #17324d; }
-    ion-button { --background: #17324d; }
-    .error { color: #912d24; margin: 0; }
-    ion-button.secundario { --color: #17324d; }
+    ion-content { --background: var(--bs-papel); }
+    form, .confirmacion { display: grid; gap: 14px; padding: 20px; color: var(--bs-tinta); }
+    ion-button:not(.secundario):not(.cerrar) { --background: #17324d; }
+    .error { color: var(--bs-peligro); margin: 0; }
+    .secundario { --color: var(--bs-tinta); --border-color: var(--bs-borde); }
+    .cerrar { --color: var(--bs-tinta); min-width: 44px; min-height: 44px; }
   `],
 })
 export class RegistroComponent {
   private readonly sesion = inject(SesionService);
+  readonly iconoCerrar = closeOutline;
   readonly abierto = input(false);
   readonly cerrada = output<void>();
   readonly enviado = signal(false);

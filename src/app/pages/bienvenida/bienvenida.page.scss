@@ -1,10 +1,10 @@
 
 :host {
   --navy: #17324d;
-  --cream: #f7f4ed;
+  --cream: var(--bs-papel);
   --teal: #2f7c78;
   --orange: #e7a45b;
-  --blue-gray: #526273;
+  --blue-gray: var(--bs-mutado);
 
   display: block;
   height: 100%;
@@ -47,7 +47,7 @@
 
 .identity h1 {
   margin: 0;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: 32px;
   line-height: 1.2;
   font-weight: 700;
@@ -56,7 +56,7 @@
 
 .tagline {
   margin: 0;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: 20px;
   line-height: 1.2;
   font-weight: 600;

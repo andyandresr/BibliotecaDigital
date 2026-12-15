@@ -30,6 +30,7 @@ import {
   personOutline
 } from 'ionicons/icons';
 
+import { TemaService } from './core/services/tema.service';
 import { SesionService } from './core/services/sesion.service';
 import { SincronizacionService } from './core/services/sincronizacion.service';
 import { NetworkService } from './core/services/network.service';
@@ -78,6 +79,7 @@ export class AppComponent {
     private readonly sincronizacionService: SincronizacionService,
     avisoSincronizacionInicio: AvisoSincronizacionInicioService
   ) {
+    inject(TemaService);
     addIcons({
       homeOutline,
       searchOutline,

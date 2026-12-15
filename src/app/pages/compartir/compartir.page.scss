@@ -1,10 +1,10 @@
 :host {
   --navy: #17324d;
-  --cream: #f7f4ed;
+  --cream: var(--bs-papel);
   --teal: #2f7c78;
-  --muted: #526273;
-  --line: #dde6e5;
-  --mint: #eaf2f0;
+  --muted: var(--bs-mutado);
+  --line: var(--bs-borde);
+  --mint: var(--bs-suave);
   display: block;
   height: 100%;
   font-family: 'Inter', sans-serif;
@@ -35,8 +35,8 @@
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
-  color: var(--navy);
+  background: var(--bs-superficie);
+  color: var(--bs-tinta);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -48,7 +48,7 @@
 }
 
 .eyebrow {
-  color: #235f5b;
+  color: var(--bs-enlace);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.4px;
@@ -56,7 +56,7 @@
 
 h1 {
   margin: 8px 0 7px;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: clamp(25px, 5.5vw, 29px);
   font-weight: 800;
   line-height: 1.15;
@@ -64,7 +64,7 @@ h1 {
 
 h2 {
   margin: 0 0 7px;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: 16px;
   font-weight: 800;
 }
@@ -74,7 +74,7 @@ h2 {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--bs-superficie);
   box-shadow: 0 5px 18px rgb(23 50 77 / 6%);
 }
 
@@ -86,7 +86,7 @@ h2 {
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--mint);
-  color: #235f5b;
+  color: var(--bs-enlace);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -127,7 +127,7 @@ ion-button[fill='outline'],
 ion-button[fill='clear'] {
   --background: transparent;
   --border-color: var(--line);
-  --color: #235f5b;
+  --color: var(--bs-enlace);
 }
 
 ion-button::part(native) {
@@ -155,12 +155,12 @@ ion-button::part(native) {
   padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: #f7faf9;
+  background: var(--bs-suave);
 }
 
 .preview strong,
 .preview span { display: block; overflow-wrap: anywhere; }
-.preview strong { color: var(--navy); }
+.preview strong { color: var(--bs-tinta); }
 .preview span { margin-top: 2px; font-size: 12px; }
 .preview.recibida { background: var(--mint); }
 

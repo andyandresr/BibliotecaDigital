@@ -1,9 +1,9 @@
 :host {
   --navy: #17324d;
-  --cream: #f7f4ed;
+  --cream: var(--bs-papel);
   --teal: #2f7c78;
-  --muted: #526273;
-  --line: #dce4ea;
+  --muted: var(--bs-mutado);
+  --line: var(--bs-borde);
   display: block;
   height: 100%;
   font-family: 'Inter', sans-serif;
@@ -22,7 +22,7 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
-  color: var(--navy);
+  color: var(--bs-tinta);
   font-size: var(--texto);
   line-height: 1.45;
 }
@@ -61,8 +61,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
   place-items: center;
   border: 1px solid var(--navy);
   border-radius: 12px;
-  background: #fff;
-  color: var(--navy);
+  background: var(--bs-superficie);
+  color: var(--bs-tinta);
   font-weight: 600;
   cursor: pointer;
 }
@@ -76,12 +76,12 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
   align-items: flex-start;
   padding: 18px;
   border-radius: 16px;
-  background: #fff;
+  background: var(--bs-superficie);
 }
 
 .metrica strong { font-size: 28px; line-height: 1.2; }
 .metrica span { color: var(--muted); }
-.opciones { border-radius: 16px; overflow: hidden; background: #fff; }
+.opciones { border-radius: 16px; overflow: hidden; background: var(--bs-superficie); }
 
 .opcion {
   box-sizing: border-box;
@@ -93,8 +93,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
   padding: 10px 16px;
   border: 0;
   border-bottom: 1px solid var(--line);
-  background: #fff;
-  color: var(--navy);
+  background: var(--bs-superficie);
+  color: var(--bs-tinta);
   text-align: left;
   cursor: pointer;
 }
@@ -120,8 +120,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
-  color: var(--navy);
+  background: var(--bs-superficie);
+  color: var(--bs-tinta);
 }
 
 .editor-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
@@ -132,4 +132,4 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .configuracion-cuerpo, .configuracion-pie { display: grid; gap: 20px; }
 .volver-perfil { display: flex; align-items: center; gap: 10px; min-height: 36px; width: fit-content; color: var(--muted); }
 .opcion-detalle { padding: 10px 16px 16px 52px; border-bottom: 1px solid var(--line); }
-.texto-control { margin-top: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--teal); background: #fff; }
+.texto-control { margin-top: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--teal); background: var(--bs-superficie); }

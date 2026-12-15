@@ -1,5 +1,6 @@
+import { RouterLink } from '@angular/router';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   IonContent,
   IonCard,
@@ -7,8 +8,8 @@ import {
   IonCardTitle,
   IonCardContent,
   IonList,
-  IonItem,
-  IonLabel,
+
+
   IonRefresher,
   IonRefresherContent,
   IonBadge,
@@ -18,6 +19,7 @@ import {
 import { Subscription } from 'rxjs';
 
 import { PrestamoGuardado } from '../../core/models/biblioteca-personal.model';
+import { EDICIONES } from '../../core/services/lectura-epub.service';
 import { BibliotecaPersonalService } from '../../core/services/biblioteca-personal.service';
 
 @Component({
@@ -26,15 +28,17 @@ import { BibliotecaPersonalService } from '../../core/services/biblioteca-person
   templateUrl: './prestamos.page.html',
   styleUrls: ['./prestamos.page.scss'],
   imports: [
+    RouterLink,
     DatePipe,
+    NgTemplateOutlet,
     IonContent,
     IonCard,
     IonCardHeader,
     IonCardTitle,
     IonCardContent,
     IonList,
-    IonItem,
-    IonLabel,
+
+
     IonRefresher,
     IonRefresherContent,
     IonBadge,
@@ -61,6 +65,11 @@ export class PrestamosPage implements OnInit, OnDestroy {
     private readonly biblioteca: BibliotecaPersonalService,
     private readonly changeDetector: ChangeDetectorRef
   ) {}
+
+  edicion(prestamo: PrestamoGuardado): string | undefined {
+    const id = this.biblioteca.resolverLibroId(prestamo);
+    return id && EDICIONES[id] ? id : undefined;
+  }
 
   get prestamosActivos(): PrestamoGuardado[] {
     return this.prestamos.filter(prestamo =>

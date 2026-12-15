@@ -1,9 +1,9 @@
 :host {
   --navy: #17324D;
-  --cream: #F7F4ED;
+  --cream: var(--bs-papel);
   --teal: #2F7C78;
   --orange: #E7A45B;
-  --muted: #526273;
+  --muted: var(--bs-mutado);
   font-family: 'Inter', sans-serif;
 }
 
@@ -28,7 +28,7 @@
   }
 
   h1 {
-    color: var(--navy);
+    color: var(--bs-tinta);
     font-size: 28px;
     font-weight: 750;
     margin: 9px 0 7px;
@@ -66,13 +66,13 @@
   min-width: 0;
   height: 52px;
   padding: 0;
-  --background: #FFFFFF;
-  --color: var(--navy);
+  --background: var(--bs-superficie);
+  --color: var(--bs-tinta);
   --placeholder-color: #84909B;
   --icon-color: var(--muted);
   --clear-button-color: var(--muted);
   --border-radius: 10px;
-  border: 1px solid #DCE4EA;
+  border: 1px solid var(--bs-borde);
   border-radius: 10px;
   font-size: 13px;
 }
@@ -81,10 +81,10 @@
   width: 44px;
   height: 44px;
   margin: 0;
-  --background: #FFFFFF;
-  --color: var(--navy);
+  --background: var(--bs-superficie);
+  --color: var(--bs-tinta);
   --border-radius: 10px;
-  border: 1px solid #DCE4EA;
+  border: 1px solid var(--bs-borde);
   border-radius: 10px;
 
   ion-icon {
@@ -99,19 +99,19 @@
   gap: 8px;
   padding: 12px;
   margin-top: 10px;
-  background: #FFFFFF;
-  border: 1px solid #E1E7E8;
+  background: var(--bs-superficie);
+  border: 1px solid var(--bs-borde);
   border-radius: 12px;
 
   span {
-    color: var(--navy);
+    color: var(--bs-tinta);
     font-size: 12px;
     font-weight: 600;
   }
 
   ion-chip {
     margin: 0;
-    --background: #EAF2F0;
+    --background: var(--bs-suave);
     --color: var(--teal);
     font-size: 11px;
   }
@@ -133,7 +133,7 @@
   margin-bottom: 12px;
 
   h2 {
-    color: var(--navy);
+    color: var(--bs-tinta);
     font-size: 17px;
     font-weight: 700;
     margin: 0;
@@ -157,9 +157,9 @@
   height: 34px;
   margin: 0;
   padding-inline: 5px;
-  --background: #FFFFFF;
+  --background: var(--bs-superficie);
   --color: var(--muted);
-  border: 1px solid #E1E5E3;
+  border: 1px solid var(--bs-borde);
   border-radius: 18px;
   font-size: 11px;
   font-weight: 500;
@@ -205,8 +205,8 @@
   align-items: center;
   gap: 13px;
   padding: 12px;
-  background: #FFFFFF;
-  border: 1px solid #E9E9E4;
+  background: var(--bs-superficie);
+  border: 1px solid var(--bs-borde);
   border-radius: 16px;
   min-height: 108px;
 }
@@ -251,7 +251,7 @@
 
 .cover-blue {
   background: #DCE8E9;
-  color: #17324D;
+  color: var(--bs-tinta);
 }
 
 .cover-orange {
@@ -291,7 +291,7 @@
   }
 
   h3 {
-    color: var(--navy);
+    color: var(--bs-tinta);
     font-size: 13px;
     font-weight: 700;
     line-height: 1.35;
@@ -372,11 +372,11 @@
 .empty-results {
   text-align: center;
   padding: 35px 15px;
-  background: #FFFFFF;
+  background: var(--bs-superficie);
   border-radius: 16px;
 
   h3 {
-    color: var(--navy);
+    color: var(--bs-tinta);
     font-size: 15px;
   }
 

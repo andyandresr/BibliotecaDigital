@@ -166,20 +166,22 @@
       </div>
     </section>
 
-    <section class="guest-notice">
-      <p>
-        Estás explorando BookShelf como invitado.
-        Inicia sesión para guardar tus favoritos y gestionar tus préstamos.
-      </p>
+    @if (!sesion.identificado()) {
+      <section class="guest-notice">
+        <p>
+          Estás explorando BookShelf como invitado.
+          Inicia sesión para guardar tus favoritos y gestionar tus préstamos.
+        </p>
 
-      <ion-button
-        fill="outline"
-        class="guest-login-button"
-        routerLink="/login"
-      >
-        Iniciar sesión
-      </ion-button>
-    </section>
+        <ion-button
+          fill="outline"
+          class="guest-login-button"
+          routerLink="/login"
+        >
+          Iniciar sesión
+        </ion-button>
+      </section>
+    }
 
   </main>
 </ion-content>

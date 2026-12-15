@@ -30,15 +30,16 @@ describe('FavoritosPage', () => {
 
     fixture.detectChanges();
     const antes = fixture.nativeElement as HTMLElement;
-    const boton = antes.querySelector('ion-button[aria-label="Descargar ficha: El principito"]');
-    expect(boton?.textContent?.trim()).toBe('Descargar');
+    expect(antes.querySelector('button[aria-label="Opciones de El principito"]')).not.toBeNull();
+    expect(component.estaGuardado(libro)).toBe(false);
 
     await component.cambiarDescarga(libro, new Event('click'));
     fixture.detectChanges();
     const vista = fixture.nativeElement as HTMLElement;
     expect(component.estaGuardado(libro)).toBe(false);
     expect(vista.textContent).toContain('La descarga se iniciará cuando recuperes la conexión a internet.');
-    expect(vista.querySelector('ion-button[aria-label="Ver ficha guardada de El principito"]')).toBeNull();
+    component.alternarFicha(libro, new Event('click'));
+    expect(component.fichaVisible(libro)).toBeFalsy();
 
     const almacenamiento = TestBed.inject(OfflineStorageService);
     const alta = await almacenamiento.obtenerOperacionPendiente();
@@ -46,6 +47,9 @@ describe('FavoritosPage', () => {
     await almacenamiento.confirmarOperacion(alta.id, '2026-12-05T12:00:00.000Z');
     fixture.detectChanges();
     expect(component.estaGuardado(libro)).toBe(true);
-    expect(vista.querySelector('ion-button[aria-label="Ver ficha guardada de El principito"]')).not.toBeNull();
+    component.alternarFicha(libro, new Event('click'));
+    fixture.detectChanges();
+    expect(component.fichaVisible(libro)?.titulo).toBe('El principito');
+    expect(vista.querySelector('[aria-label="Ficha guardada sin conexión"]')).not.toBeNull();
   });
 });

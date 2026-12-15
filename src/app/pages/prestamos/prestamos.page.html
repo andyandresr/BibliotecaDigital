@@ -74,40 +74,43 @@
       </p>
     }
 
+    <ng-template #portada let-prestamo let-abrir="abrir">
+      <div class="book-mini-cover">
+        @if (edicion(prestamo); as id) {
+          @if (abrir) {
+            <a class="bs-portada-abrir" [routerLink]="['/lectura', id]" [queryParams]="{ desde: 'prestamos' }"
+              [attr.aria-label]="'Abrir ' + prestamo.titulo" [attr.aria-description]="prestamo.autor">
+              <img class="bs-portada-imagen" [src]="'assets/libros/portadas/' + id + '.svg'" alt="" loading="lazy">
+            </a>
+          } @else {
+            <img class="bs-portada-imagen portada-historial" [src]="'assets/libros/portadas/' + id + '.svg'"
+              [alt]="prestamo.titulo + ' · ' + prestamo.autor" loading="lazy">
+          }
+        } @else {
+          <span>BOOKSHELF</span>
+          <strong>{{ prestamo.titulo }}</strong>
+          <small>{{ prestamo.autor }}</small>
+        }
+      </div>
+    </ng-template>
+
     @if (cargado) {
-
-      <section class="loans-list-section" [attr.aria-busy]="ocupado">
-
+      <section class="loans-list-section" [attr.aria-busy]="ocupado" aria-labelledby="titulo-prestamos-activos">
         <div class="section-heading">
-          <h3>Mis libros</h3>
+          <h3 id="titulo-prestamos-activos">Mis libros</h3>
           <span>{{ prestamosActivos.length }} activos</span>
         </div>
 
         <ion-list class="loans-list">
-
           @for (prestamo of prestamosActivos; track prestamo.id) {
-
-            <ion-item lines="none" class="loan-item">
-
-              <div class="book-mini-cover">
-                <span>BOOK</span>
-                <strong>{{ prestamo.titulo }}</strong>
+            <article class="loan-item" [attr.aria-label]="prestamo.titulo">
+              <ng-container [ngTemplateOutlet]="portada" [ngTemplateOutletContext]="{ $implicit: prestamo, abrir: true }"></ng-container>
+              <div class="loan-facts">
+                <ion-badge [color]="prestamo.estado === 'Activo' ? 'success' : 'warning'">{{ prestamo.estado }}</ion-badge>
+                <p class="loan-date">Préstamo: {{ prestamo.fecha }}</p>
               </div>
-
-              <ion-label>
-                <h3>{{ prestamo.titulo }}</h3>
-                <p>{{ prestamo.autor }}</p>
-                <p class="loan-date">Fecha: {{ prestamo.fecha }}</p>
-
-                <ion-badge
-                  [color]="prestamo.estado === 'Activo' ? 'success' : 'warning'">
-                  {{ prestamo.estado }}
-                </ion-badge>
-              </ion-label>
-
               <ion-button
                 type="button"
-                slot="end"
                 fill="outline"
                 size="small"
                 class="return-button"
@@ -117,66 +120,39 @@
                 (click)="devolverPrestamo(prestamo, $event)">
                 {{ devolviendoId === prestamo.id ? 'Devolviendo…' : 'Devolver libro' }}
               </ion-button>
-
-            </ion-item>
-
+            </article>
           } @empty {
-
             <div class="loans-empty">
               <h3>No tienes préstamos activos</h3>
               <p>Puedes registrar un préstamo desde Buscar.</p>
             </div>
-
           }
-
         </ion-list>
-
       </section>
 
       @if (historialPrestamos.length > 0) {
-
-        <section class="loans-history-section">
-
+        <section class="loans-history-section" aria-labelledby="titulo-historial-prestamos">
           <div class="section-heading">
-            <h3>Historial de préstamos</h3>
+            <h3 id="titulo-historial-prestamos">Historial de préstamos</h3>
             <span>{{ historialPrestamos.length }} registros</span>
           </div>
 
           <ion-list class="loans-list">
-
             @for (prestamo of historialPrestamos; track prestamo.id) {
-
-              <ion-item lines="none" class="loan-item">
-
-                <div class="book-mini-cover">
-                  <span>BOOK</span>
-                  <strong>{{ prestamo.titulo }}</strong>
-                </div>
-
-                <ion-label>
-                  <h3>{{ prestamo.titulo }}</h3>
-                  <p>{{ prestamo.autor }}</p>
-                  <p class="loan-date">Préstamo: {{ prestamo.fecha }}</p>
-
-                  @if (prestamo.fechaDevolucion) {
-                    <p class="loan-date">
-                      Devolución: {{ prestamo.fechaDevolucion | date:'dd/MM/yyyy HH:mm' }}
-                    </p>
-                  }
-
+              <article class="loan-item" [attr.aria-label]="prestamo.titulo">
+                <ng-container [ngTemplateOutlet]="portada" [ngTemplateOutletContext]="{ $implicit: prestamo, abrir: false }"></ng-container>
+                <div class="loan-facts">
                   <ion-badge color="medium">{{ prestamo.estado }}</ion-badge>
-                </ion-label>
-
-              </ion-item>
-
+                  <p class="loan-date">Préstamo: {{ prestamo.fecha }}</p>
+                  @if (prestamo.fechaDevolucion) {
+                    <p class="loan-date">Devolución: {{ prestamo.fechaDevolucion | date:'dd/MM/yyyy HH:mm' }}</p>
+                  }
+                </div>
+              </article>
             }
-
           </ion-list>
-
         </section>
-
       }
-
     }
 
     <footer class="loans-footer">

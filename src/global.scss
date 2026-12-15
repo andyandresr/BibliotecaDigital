@@ -34,7 +34,7 @@
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+@import '@ionic/angular/css/palettes/dark.class.css';
 
 /* Reserve a non-overlapping header for network status on every route. */
 .bookshelf-app {
@@ -54,14 +54,14 @@
   gap: 12px;
   padding-inline-start: max(22px, env(safe-area-inset-left, 0px));
   padding-inline-end: max(22px, env(safe-area-inset-right, 0px));
-  background: #f7f4ed;
+  background: var(--bs-papel);
 }
 
 .bookshelf-notification {
   width: 44px;
   height: 44px;
   margin: 0;
-  --color: #17324d;
+  --color: var(--bs-tinta);
   --padding-start: 0;
   --padding-end: 0;
 }
@@ -74,3 +74,68 @@
   top: var(--bookshelf-connection-bar-size);
   --ion-safe-area-top: 0px;
 }
+
+
+:root {
+  --bs-papel: #f7f4ed;
+  --bs-superficie: #ffffff;
+  --bs-tinta: #17324d;
+  --bs-mutado: #526273;
+  --bs-enlace: #286863;
+  --bs-acento: #2f7c78;
+  --bs-borde: #dce4ea;
+  --bs-suave: #eaf2f0;
+  --bs-peligro: #8c3026;
+}
+
+:root.ion-palette-dark {
+  color-scheme: dark;
+  --bs-papel: #111315;
+  --bs-papel-lector: #08090a;
+  --bs-superficie: #202428;
+  --bs-tinta: #eff0ec;
+  --bs-mutado: #b9c3ca;
+  --bs-enlace: #9fe1d3;
+  --bs-acento: #88cfc2;
+  --bs-borde: #3d474d;
+  --bs-suave: #233934;
+  --bs-peligro: #ffb2a6;
+}
+
+.bookshelf-app app-lectura .texto :where(h1, h2, h3, h4, h5, h6) {
+  break-after: avoid-column;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.23em;
+  line-height: 1.22;
+  margin: .65em 0 .4em;
+}
+
+.bookshelf-app app-lectura .texto :where(p, blockquote, pre) {
+  margin: 0 0 .8em;
+  orphans: 2;
+  widows: 2;
+}
+
+.bookshelf-app app-lectura .texto pre { white-space: pre-wrap; font-family: inherit; }
+.bookshelf-app app-lectura .texto table { max-width: 100%; font-size: .9em; }
+.bookshelf-app app-lectura .texto h1:first-child,
+.bookshelf-app app-lectura .texto h2:first-child { margin-top: 0; }
+
+.bs-portada-abrir { position: absolute; z-index: 2; inset: 0; display: block; width: 100%; height: 100%; padding: 0; overflow: hidden; border-radius: inherit; background: transparent; }
+.bs-portada-abrir:focus-visible { outline: 3px solid var(--bs-acento); outline-offset: -4px; }
+.bs-portada-imagen { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.bs-menu-panel { padding: 8px; display: grid; gap: 3px; color: var(--bs-tinta); background: var(--bs-superficie); }
+.bs-menu-cabecera { display: grid; gap: 4px; padding: 7px 8px 9px; margin-bottom: 2px; border-bottom: 1px solid var(--bs-borde); }
+.bs-menu-cabecera small, .bs-menu-resumen small { font-size: .73rem; color: var(--bs-mutado); }
+.bs-menu-cabecera strong, .bs-menu-resumen strong { font-size: .88rem; }
+.bs-menu-fila, .bs-menu-resumen { background: transparent; color: var(--bs-tinta); min-height: 44px; padding: 8px; border-radius: 10px; display: flex; align-items: center; gap: 9px; text-align: left; font: 600 .86rem system-ui, sans-serif; }
+.bs-menu-fila ion-icon { color: var(--bs-enlace); flex-shrink: 0; font-size: 1.15rem; }
+.bs-menu-fila[aria-pressed='true'], .bs-menu-fila:hover, .bs-menu-fila:focus-visible { background: var(--bs-suave); }
+.bs-menu-fila:disabled { opacity: .5; }
+.bs-menu-fila.bs-menu-peligro, .bs-menu-fila.bs-menu-peligro ion-icon { color: var(--bs-peligro); }
+.bs-menu-resumen { justify-content: space-between; padding-inline: 11px; width: 100%; background: var(--bs-papel); border: 1px solid var(--bs-borde); margin-top: 6px; }
+.bs-menu-resumen > span:first-child { display: grid; gap: 4px; }
+.bs-menu-resumen > span:last-child { color: var(--bs-enlace); font-size: 1.15rem; }
+.bs-menu-selector { margin-top: 4px; border: 1px solid var(--bs-borde); border-radius: 12px; }
+.bs-menu-selector .bs-menu-fila { justify-content: space-between; }

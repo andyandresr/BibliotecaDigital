@@ -1,0 +1,6 @@
+ion-content { --background: var(--bs-papel-lector, var(--bs-papel)); }
+main { max-width: 46rem; margin: auto; padding: 18px 16px 36px; color: var(--bs-tinta); }
+a { color: var(--bs-enlace); font-weight: 650; }
+.enlaces a { display: inline-block; padding-block: 10px; }
+.lista { padding: 0; list-style: none; display: grid; gap: 10px; }
+.lista li { display: grid; gap: 6px; padding: 16px; background: var(--bs-superficie); border: 1px solid var(--bs-borde); border-radius: 14px; }

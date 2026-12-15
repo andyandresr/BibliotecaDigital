@@ -16,6 +16,9 @@ async function abrirBuscar(page: Page) {
 
 test('el invitado explora y recibe avisos sin guardar solicitudes', async ({ page }) => {
   await entrarComoInvitado(page);
+  const avisoInicio = page.locator('.guest-notice');
+  await expect(avisoInicio).toContainText('Estás explorando BookShelf como invitado.');
+  await expect(avisoInicio.locator('.guest-login-button')).toBeVisible();
   await abrirBuscar(page);
   await expect(page.getByText('Compartir libros', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Añadir a favoritos: El principito' }).click();
@@ -84,6 +87,8 @@ test('el lector inicia sesión, accede a su perfil y vuelve a invitado al cerrar
   await page.locator('ion-button.login-button').click();
   await expect(page).toHaveURL(/\/tabs\/inicio$/);
   expect(llamadasLogin).toBe(1);
+  await expect(page.locator('.guest-notice')).toHaveCount(0);
+  await expect(page.locator('.guest-login-button')).toHaveCount(0);
   await abrirBuscar(page);
   await expect(page.getByText('Compartir libros', { exact: true })).toBeVisible();
   await page.locator('ion-tab-button[tab="perfil"]').click();
@@ -93,6 +98,8 @@ test('el lector inicia sesión, accede a su perfil y vuelve a invitado al cerrar
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/\/tabs\/inicio$/);
   expect(llamadasLogout).toBe(1);
+  await expect(page.locator('.guest-notice')).toBeVisible();
+  await expect(page.locator('.guest-login-button')).toBeVisible();
   await page.locator('ion-tab-button[tab="perfil"]').click();
   await expect(page.getByRole('heading', { name: 'Invitado' })).toBeVisible();
   await expect(page.getByText(usuario.email, { exact: true })).toHaveCount(0);
@@ -140,4 +147,35 @@ test('Regístrate abre el formulario y solicita confirmación con el nombre eleg
   await modal.getByText('Volver a iniciar sesión', { exact: true }).click();
   await expect(modal).toBeHidden();
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test('Cancelar y la X cierran el registro sin enviar el formulario', async ({ page }) => {
+  const url = 'https://bookshelfprueba.supabase.co';
+  let solicitudes = 0;
+  await page.route('**/assets/supabase.config.json', route =>
+    route.fulfill({ json: { url, publishableKey: 'sb_publishable_prueba_aislada' } }));
+  await page.route(url + '/auth/v1/signup**', route => {
+    solicitudes++;
+    return route.abort();
+  });
+  await page.goto('/login');
+  const abrir = page.getByRole('button', { name: 'Regístrate' });
+  const modal = page.locator('ion-modal');
+  const clave = modal.locator('ion-input[name="claveRegistro"] input');
+  for (const accion of ['Cancelar', 'Cerrar registro']) {
+    await abrir.click();
+    await expect(modal.getByText('Crea tu cuenta')).toBeVisible();
+    await expect(clave).toHaveValue('');
+    await modal.locator('ion-input[name="nombre"] input').fill('Lectora de prueba');
+    await modal.locator('ion-input[name="correoRegistro"] input').fill('nueva@example.test');
+    await clave.fill('clave-de-prueba');
+    await modal.locator('ion-input[name="confirmarClave"] input').fill('clave-de-prueba');
+    await expect(modal.getByRole('button', { name: 'Crear cuenta' })).toBeEnabled();
+    await modal.getByRole('button', { name: accion }).click();
+    await expect(modal).toBeHidden();
+    await expect(page).toHaveURL(/\/login$/);
+    expect(solicitudes).toBe(0);
+  }
+  await abrir.click();
+  await expect(clave).toHaveValue('');
 });

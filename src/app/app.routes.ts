@@ -38,6 +38,15 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/buscar/buscar.page').then((m) => m.BuscarPage),
   },
   {
+    path: 'lectura/:id',
+    loadComponent: () => import('./pages/lectura.page').then(m => m.LecturaPage),
+  },
+  {
+    path: 'descargas',
+    canActivate: [requiereLector],
+    loadComponent: () => import('./pages/descargas-epub.page').then(m => m.DescargasEpubPage),
+  },
+  {
     path: 'compartir',
     canActivate: [requiereLector],
     loadComponent: () => import('./pages/compartir/compartir.page').then((m) => m.CompartirPage),

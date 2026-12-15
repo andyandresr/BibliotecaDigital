@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit, viewChild } from '@angular/core';
 import {
   IonContent,
   IonCard,
@@ -7,20 +8,22 @@ import {
   IonCardContent,
   IonList,
   IonItem,
-  IonLabel,
+
   IonItemSliding,
   IonItemOptions,
   IonItemOption,
   IonIcon,
   IonButton,
-  IonSpinner
+  IonSpinner,
+  IonPopover
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { trashOutline } from 'ionicons/icons';
+import { cloudDownloadOutline, documentTextOutline, trashOutline } from 'ionicons/icons';
 import type { Subscription } from 'rxjs';
 
 import type { Libro } from '../../core/models/libro.model';
 import type { FavoritoGuardado } from '../../core/models/biblioteca-personal.model';
+import { EDICIONES, LecturaEpubService } from '../../core/services/lectura-epub.service';
 import { BibliotecaPersonalService } from '../../core/services/biblioteca-personal.service';
 
 interface LibroFavorito extends FavoritoGuardado {
@@ -40,17 +43,25 @@ interface LibroFavorito extends FavoritoGuardado {
     IonCardContent,
     IonList,
     IonItem,
-    IonLabel,
+
     IonItemSliding,
     IonItemOptions,
     IonItemOption,
     IonIcon,
     IonButton,
-    IonSpinner
+    IonSpinner,
+    IonPopover
   ],
 })
 export class FavoritosPage implements OnInit, OnDestroy {
 
+  readonly menu = viewChild(IonPopover);
+  private readonly router = inject(Router);
+  private origenPortada?: { x: number; y: number };
+  private gestoPortada = false;
+  private readonly lectura = inject(LecturaEpubService);
+  libroDelMenu: LibroFavorito | null = null;
+  eventoMenu?: Event;
   libros: LibroFavorito[] = [];
   cargandoFavoritos = true;
   favoritosCargados = false;
@@ -70,7 +81,7 @@ export class FavoritosPage implements OnInit, OnDestroy {
     private readonly biblioteca: BibliotecaPersonalService,
     private readonly changeDetector: ChangeDetectorRef
   ) {
-    addIcons({ 'trash-outline': trashOutline });
+    addIcons({ 'trash-outline': trashOutline, 'cloud-download-outline': cloudDownloadOutline, 'document-text-outline': documentTextOutline });
   }
 
   get ocupado(): boolean {
@@ -91,7 +102,8 @@ export class FavoritosPage implements OnInit, OnDestroy {
       this.libros = estado.favoritos.map(libro => ({
         ...libro,
         zoom: zoomAnterior.get(this.claveFavorito(libro)) ?? 1
-      }));
+      })).reverse();
+      this.ordenarPorLectura();
       this.libroEnZoom = claveEnZoom
         ? this.libros.find(libro => this.claveFavorito(libro) === claveEnZoom) ?? null
         : null;
@@ -123,6 +135,45 @@ export class FavoritosPage implements OnInit, OnDestroy {
       this.cargandoFavoritos = this.biblioteca.estadoActual.cargando;
       this.changeDetector.markForCheck();
     }
+  }
+
+  ionViewWillEnter(): void {
+    this.ordenarPorLectura();
+    this.changeDetector.markForCheck();
+  }
+
+  private ordenarPorLectura(): void {
+    const fechas = new Map(this.libros.map(libro => [libro, this.lectura.ultimaLectura(this.claveFavorito(libro))]));
+    this.libros.sort((a, b) => (fechas.get(b) ?? 0) - (fechas.get(a) ?? 0));
+  }
+
+  abrirMenu(libro: LibroFavorito, evento: Event): void {
+    evento.stopPropagation();
+    this.eventoMenu = evento;
+    this.libroDelMenu = libro;
+  }
+
+  cerrarMenu(): void {
+    this.eventoMenu = undefined;
+    this.libroDelMenu = null;
+  }
+
+  async usarMenu(libro: LibroFavorito, accion: 'ficha' | 'descarga' | 'quitar', evento: Event): Promise<void> {
+    evento.stopPropagation();
+    await this.menu()?.dismiss();
+    if (accion === 'ficha') this.alternarFicha(libro, evento);
+    else if (accion === 'descarga') await this.cambiarDescarga(libro, evento);
+    else await this.eliminarFavorito(libro, evento);
+  }
+
+  abrirLibro(id: string, evento: MouseEvent): void {
+    if (evento.detail !== 0 && this.gestoPortada) return;
+    void this.router.navigate(['/lectura', id], { queryParams: { desde: 'favoritos' } });
+  }
+
+  edicion(libro: LibroFavorito): string | undefined {
+    const id = this.biblioteca.resolverLibroId(libro);
+    return id && EDICIONES[id] ? id : undefined;
   }
 
   ngOnDestroy(): void {
@@ -221,6 +272,7 @@ export class FavoritosPage implements OnInit, OnDestroy {
     }
 
     this.fichaAbiertaClave = this.fichaAbiertaClave === clave ? null : clave;
+    this.changeDetector.markForCheck();
   }
 
   fichaVisible(libro: LibroFavorito): Libro | undefined {
@@ -260,6 +312,14 @@ export class FavoritosPage implements OnInit, OnDestroy {
   }
 
   iniciarZoom(event: TouchEvent, libro: LibroFavorito): void {
+    const dedo = event.touches.item(0);
+    if (event.touches.length === 1 && dedo) {
+      this.origenPortada = { x: dedo.clientX, y: dedo.clientY };
+      this.gestoPortada = false;
+    } else if (event.touches.length > 1) {
+      this.gestoPortada = true;
+    }
+
     if (event.touches.length !== 2 || this.ocupado) {
       return;
     }
@@ -274,6 +334,11 @@ export class FavoritosPage implements OnInit, OnDestroy {
   }
 
   actualizarZoom(event: TouchEvent, libro: LibroFavorito): void {
+    const dedo = event.touches.item(0);
+    if (dedo && this.origenPortada && Math.hypot(dedo.clientX - this.origenPortada.x, dedo.clientY - this.origenPortada.y) > 12) {
+      this.gestoPortada = true;
+    }
+
     if (
       event.touches.length === 2 &&
       this.distanciaInicial > 0 &&
