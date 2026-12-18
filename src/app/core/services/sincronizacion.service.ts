@@ -6,6 +6,8 @@ import type {
   OperacionSincronizacion
 } from '../models/sincronizacion.model';
 import { NetworkService } from './network.service';
+import type { PrestamoGuardado } from '../models/biblioteca-personal.model';
+import { SesionService } from './sesion.service';
 import { OfflineStorageService } from './offline-storage.service';
 
 @Injectable({ providedIn: 'root' })
@@ -30,7 +32,8 @@ export class SincronizacionService implements OnDestroy {
 
   constructor(
     private readonly networkService: NetworkService,
-    private readonly offlineStorage: OfflineStorageService
+    private readonly offlineStorage: OfflineStorageService,
+    private readonly sesion: SesionService
   ) {}
 
   iniciar(): void {
@@ -85,24 +88,31 @@ export class SincronizacionService implements OnDestroy {
     if (!this.iniciado || !this.registroCargado || !estado.conectado ||
         estado.sincronizando || estado.pendientes === 0 || this.temporizador !== null) return;
 
-    if (!this.plataformaCompatible) {
-      this.publicar({ error: 'La API de pruebas está configurada para el emulador Android.' });
-      return;
-    }
-
     void this.sincronizar();
   }
 
   private async sincronizar(): Promise<void> {
     this.publicar({ sincronizando: true, error: '' });
     let fallo = false;
+    let pendientesSinServidor = false;
 
     try {
       while (this.iniciado && this.estadoSubject.value.conectado) {
-        const operacion = await this.offlineStorage.obtenerOperacionPendiente();
-        if (!operacion || !this.estadoSubject.value.conectado || !this.iniciado) break;
+        const lector = this.sesion.identificado();
+        const emulador = this.plataformaCompatible && /sdk_gphone|Android SDK built for/i.test(navigator.userAgent);
+        const apiLocal = this.plataformaCompatible && (emulador || !lector);
+        const nube = lector ? await this.offlineStorage.obtenerOperacionPendiente(['favoritos', 'prestamos']) : null;
+        const operacion = nube ?? (apiLocal ? await this.offlineStorage.obtenerOperacionPendiente() : null);
+        if (!this.estadoSubject.value.conectado || !this.iniciado) break;
+        if (!operacion) {
+          pendientesSinServidor = this.estadoSubject.value.pendientes > 0;
+          if (pendientesSinServidor) this.publicar({ error: 'Los favoritos y préstamos usan Supabase. Las fichas pendientes todavía requieren la API de pruebas.' });
+          break;
+        }
 
-        const recibidoEn = await this.enviar(operacion);
+        const recibidoEn = nube
+          ? (nube.tipo === 'favoritos' ? await this.enviarFavorito(nube) : await this.enviarPrestamo(nube))
+          : await this.enviar(operacion);
         await this.offlineStorage.confirmarOperacion(operacion.id, recibidoEn);
         this.publicar({ confirmadasEnSesion: this.estadoSubject.value.confirmadasEnSesion + 1 });
       }
@@ -114,10 +124,40 @@ export class SincronizacionService implements OnDestroy {
       this.publicar({ sincronizando: false });
       if (fallo) {
         if (this.estadoSubject.value.conectado) this.programarReintento();
-      } else {
+      } else if (!pendientesSinServidor) {
         this.intentarSincronizar();
       }
     }
+  }
+
+  private async enviarFavorito(operacion: OperacionSincronizacion): Promise<string> {
+    if (operacion.accion !== 'agregar' && operacion.accion !== 'quitar') throw new Error('Acción de favorito no válida.');
+    if (operacion.accion === 'quitar') {
+      return this.sesion.confirmarFavorito({ id: operacion.id, accion: 'quitar', libroId: operacion.libroIdObjetivo });
+    }
+    const solicitud = operacion.solicitud;
+    if (!solicitud) throw new Error('La solicitud de favorito no tiene un libro.');
+    return this.sesion.confirmarFavorito({
+      id: operacion.id,
+      accion: 'agregar',
+      libroId: solicitud.libroId,
+      titulo: solicitud.dato.titulo,
+      autor: solicitud.dato.autor
+    });
+  }
+
+  private async enviarPrestamo(operacion: OperacionSincronizacion): Promise<string> {
+    const { accion } = operacion;
+    if (accion !== 'registrar' && accion !== 'devolver') throw new Error('Acción de préstamo no válida.');
+    let prestamo = operacion.solicitud?.dato as PrestamoGuardado | undefined;
+    if (accion === 'devolver') {
+      const devueltos = (operacion.datos as PrestamoGuardado[]).filter(item => item.estado === 'Devuelto');
+      prestamo = operacion.libroIdObjetivo
+        ? devueltos.find(item => item.id === operacion.libroIdObjetivo)
+        : devueltos.sort((a, b) => (b.fechaDevolucion ?? '').localeCompare(a.fechaDevolucion ?? ''))[0];
+    }
+    if (!prestamo?.id) throw new Error('La solicitud de préstamo no tiene un registro.');
+    return this.sesion.confirmarPrestamo(operacion.id, accion, prestamo);
   }
 
   private async enviar(operacion: OperacionSincronizacion): Promise<string> {

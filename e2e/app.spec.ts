@@ -21,12 +21,12 @@ test('el invitado explora y recibe avisos sin guardar solicitudes', async ({ pag
   await expect(avisoInicio.locator('.guest-login-button')).toBeVisible();
   await abrirBuscar(page);
   await expect(page.getByText('Compartir libros', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Añadir a favoritos: El principito' }).click();
+  await page.getByRole('button', { name: 'Añadir a favoritos: El príncipe feliz' }).click();
   const aviso = page.getByRole('alertdialog');
   await expect(aviso).toContainText('Inicia sesión para guardar este libro en tus favoritos.');
   await aviso.getByRole('button', { name: 'Seguir explorando' }).click();
   await expect(aviso).toHaveCount(0);
-  await page.getByRole('button', { name: 'Préstamo de El principito' }).click();
+  await page.getByRole('button', { name: 'Préstamo de El príncipe feliz' }).click();
   await expect(aviso).toContainText('Inicia sesión para solicitar este préstamo.');
   await aviso.getByRole('button', { name: 'Seguir explorando' }).click();
   await expect(aviso).toHaveCount(0);

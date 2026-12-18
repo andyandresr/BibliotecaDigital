@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -89,10 +89,13 @@ export class AppComponent {
       personOutline
     });
 
-    if (inject(SesionService).identificado()) {
-      avisoSincronizacionInicio.iniciar();
-      this.sincronizacionService.iniciar();
-    }
+    const sesion = inject(SesionService);
+    effect(() => {
+      if (sesion.identificado()) {
+        avisoSincronizacionInicio.iniciar();
+        this.sincronizacionService.iniciar();
+      }
+    });
     void this.networkService.inicializarConexion();
   }
 }

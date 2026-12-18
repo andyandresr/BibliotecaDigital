@@ -38,7 +38,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/buscar/buscar.page').then((m) => m.BuscarPage),
   },
   {
+    path: 'bibliotecas-cercanas',
+    data: { precargar: false },
+    loadComponent: () => import('./pages/bibliotecas-cercanas.page').then(m => m.BibliotecasCercanasPage),
+  },
+  {
     path: 'lectura/:id',
+    data: { precargar: false },
     loadComponent: () => import('./pages/lectura.page').then(m => m.LecturaPage),
   },
   {

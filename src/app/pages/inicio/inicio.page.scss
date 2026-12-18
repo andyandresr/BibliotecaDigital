@@ -340,3 +340,8 @@
 .sync-complete .sync-dot {
   background: var(--teal);
 }
+
+.bibliotecas-acceso { display: flex; align-items: center; gap: 10px; padding: 10px 13px; margin: 0 0 12px; border: 1px solid var(--bs-borde); border-radius: 13px; background: var(--bs-suave); color: var(--bs-enlace); text-decoration: none; }
+.bibliotecas-acceso span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.bibliotecas-acceso strong { font-size: .84rem; }
+.bibliotecas-acceso small { color: var(--bs-mutado); font-size: .73rem; }

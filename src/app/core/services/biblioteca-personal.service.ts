@@ -84,6 +84,10 @@ export class BibliotecaPersonalService implements OnDestroy {
       return libro.libroId.trim();
     }
 
+    if (this.normalizarTexto(libro.titulo) === 'sherlock holmes' && this.normalizarTexto(libro.autor) === 'arthur conan doyle') {
+      return 'sherlock-holmes';
+    }
+
     return this.libroService.obtenerLibros().find(item =>
       this.normalizarTexto(item.titulo) === this.normalizarTexto(libro.titulo) &&
       this.normalizarTexto(item.autor) === this.normalizarTexto(libro.autor)
@@ -148,7 +152,7 @@ export class BibliotecaPersonalService implements OnDestroy {
         () => this.offlineStorage.guardarCambio('favoritos', 'quitar', (actuales: FavoritoGuardado[]) => {
           const restantes = actuales.filter(libro => this.claveFavorito(libro) !== clave);
           return restantes.length === actuales.length ? actuales : restantes;
-        }),
+        }, this.resolverLibroId(favorito)),
         'No se pudo quitar el favorito. Inténtalo de nuevo.'
       );
     });
@@ -225,7 +229,7 @@ export class BibliotecaPersonalService implements OnDestroy {
             ? { ...prestamo, estado: 'Devuelto', fechaDevolucion: new Date().toISOString() }
             : prestamo
           );
-        }),
+        }, prestamoId),
         'No se pudo registrar la devolución. Inténtalo de nuevo.'
       );
     });
@@ -299,7 +303,7 @@ export class BibliotecaPersonalService implements OnDestroy {
   private leerFavoritos(valor: unknown): FavoritoGuardado[] {
     if (valor === null) {
       return [
-        { titulo: 'El principito', autor: 'Antoine de Saint-Exupéry', categoria: 'Literatura' },
+        { titulo: 'El príncipe feliz', autor: 'Oscar Wilde', categoria: 'Literatura' },
         { titulo: 'Orgullo y prejuicio', autor: 'Jane Austen', categoria: 'Romance' },
         { titulo: 'El retrato de Dorian Gray', autor: 'Oscar Wilde', categoria: 'Clásicos' }
       ].map(libro => ({
@@ -328,8 +332,8 @@ export class BibliotecaPersonalService implements OnDestroy {
   private leerPrestamos(valor: unknown): PrestamoGuardado[] {
     const datos = valor === null ? [
       {
-        titulo: 'El principito',
-        autor: 'Antoine de Saint-Exupéry',
+        titulo: 'El príncipe feliz',
+        autor: 'Oscar Wilde',
         fecha: '20 de noviembre de 2026',
         estado: 'Activo'
       },
@@ -340,7 +344,7 @@ export class BibliotecaPersonalService implements OnDestroy {
         estado: 'Activo'
       },
       {
-        titulo: 'Sherlock Holmes',
+        titulo: 'Sherlock Holmes: El sabueso de los Baskerville',
         autor: 'Arthur Conan Doyle',
         fecha: '15 de noviembre de 2026',
         estado: 'Por devolver'

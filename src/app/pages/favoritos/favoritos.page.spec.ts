@@ -25,12 +25,12 @@ describe('FavoritosPage', () => {
 
   it('no permite ver la ficha hasta que se confirma el guardado', async () => {
     await TestBed.inject(BibliotecaPersonalService).inicializar();
-    const libro = component.libros.find((item) => item.libroId === 'el-principito');
+    const libro = component.libros.find((item) => item.libroId === 'el-principe-feliz');
     if (!libro) throw new Error('Falta el libro de prueba');
 
     fixture.detectChanges();
     const antes = fixture.nativeElement as HTMLElement;
-    expect(antes.querySelector('button[aria-label="Opciones de El principito"]')).not.toBeNull();
+    expect(antes.querySelector('button[aria-label="Opciones de El príncipe feliz"]')).not.toBeNull();
     expect(component.estaGuardado(libro)).toBe(false);
 
     await component.cambiarDescarga(libro, new Event('click'));
@@ -49,7 +49,7 @@ describe('FavoritosPage', () => {
     expect(component.estaGuardado(libro)).toBe(true);
     component.alternarFicha(libro, new Event('click'));
     fixture.detectChanges();
-    expect(component.fichaVisible(libro)?.titulo).toBe('El principito');
+    expect(component.fichaVisible(libro)?.titulo).toBe('El príncipe feliz');
     expect(vista.querySelector('[aria-label="Ficha guardada sin conexión"]')).not.toBeNull();
   });
 });

@@ -10,6 +10,7 @@ import { LibroService } from './libro.service';
 import { NetworkService } from './network.service';
 import { OfflineStorageService } from './offline-storage.service';
 import { SincronizacionService } from './sincronizacion.service';
+import { SesionService } from './sesion.service';
 
 describe('SincronizacionService', () => {
   afterEach(() => {
@@ -143,6 +144,44 @@ describe('SincronizacionService', () => {
     expect(biblioteca.esFavorito(emilio.id)).toBe(true);
     expect(biblioteca.tienePrestamoActivo(darwin.id)).toBe(true);
     expect(biblioteca.estaDescargado(darwin.id)).toBe(true);
+  });
+
+  it('sincroniza en datos móviles aunque antes haya una ficha pendiente', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const red = new BehaviorSubject({ connected: false, connectionType: 'none' });
+    const recibida = '2026-12-15T02:00:00.000Z';
+    const confirmarFavorito = vi.fn().mockRejectedValueOnce(new Error('Sin confirmación')).mockResolvedValueOnce(recibida);
+    const fetchDoble = vi.fn();
+    vi.stubGlobal('fetch', fetchDoble);
+    TestBed.configureTestingModule({
+      providers: [
+        provideStorageDePrueba(),
+        { provide: NetworkService, useValue: { estado$: red.asObservable() } },
+        { provide: SesionService, useValue: { identificado: () => true, usuario: () => ({ id: 'lector-de-prueba' }), confirmarFavorito } },
+      ],
+    });
+
+    const almacenamiento = TestBed.inject(OfflineStorageService);
+    const servicio = TestBed.inject(SincronizacionService);
+    const libro = { titulo: 'Miau', autor: 'Benito Pérez Galdós', libroId: 'miau' };
+    await almacenamiento.guardarSolicitud('descargas', 'guardar', 'miau', libro);
+    await almacenamiento.guardarSolicitud('favoritos', 'agregar', 'miau', libro);
+    servicio.iniciar();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(confirmarFavorito).not.toHaveBeenCalled();
+    red.next({ connected: true, connectionType: 'cellular' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(confirmarFavorito).toHaveBeenCalledTimes(1);
+    expect(await almacenamiento.obtenerOperacionPendiente('favoritos')).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(confirmarFavorito).toHaveBeenCalledTimes(2);
+    expect(confirmarFavorito.mock.calls[0]).toEqual(confirmarFavorito.mock.calls[1]);
+    expect(await almacenamiento.obtenerOperacionPendiente('favoritos')).toBeNull();
+    expect((await almacenamiento.obtenerOperacionPendiente())?.tipo).toBe('descargas');
+    expect(await almacenamiento.obtenerFavoritos()).toEqual([libro]);
+    expect(fetchDoble).not.toHaveBeenCalled();
   });
 
   it('no restaura un favorito quitado mientras se espera otra alta', async () => {

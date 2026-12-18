@@ -8,14 +8,14 @@ export class LibroService {
 
   private readonly catalogo: Libro[] = [
     {
-      id: 'el-principito',
-      titulo: 'El principito',
-      autor: 'Antoine de Saint-Exupéry',
+      id: 'el-principe-feliz',
+      titulo: 'El príncipe feliz',
+      autor: 'Oscar Wilde',
       categoria: 'Novela',
       disponible: true,
       colorPortada: 'cover-blue',
-      iniciales: 'EP',
-      estiloPortada: 'cover-principito',
+      iniciales: 'PF',
+      estiloPortada: 'cover-principe-feliz',
       destacado: true
     },
     {
@@ -42,7 +42,7 @@ export class LibroService {
     },
     {
       id: 'sherlock-holmes',
-      titulo: 'Sherlock Holmes',
+      titulo: 'Sherlock Holmes: El sabueso de los Baskerville',
       autor: 'Arthur Conan Doyle',
       categoria: 'Novela',
       disponible: true,
@@ -82,13 +82,13 @@ export class LibroService {
       destacado: false
     },
     {
-      id: 'cien-anos-de-soledad',
-      titulo: 'Cien años de soledad',
-      autor: 'Gabriel García Márquez',
+      id: 'maria-jorge-isaacs',
+      titulo: 'María',
+      autor: 'Jorge Isaacs',
       categoria: 'Novela',
-      disponible: false,
+      disponible: true,
       colorPortada: 'cover-green',
-      iniciales: 'CS',
+      iniciales: 'MA',
       destacado: false
     },
     {

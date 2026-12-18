@@ -1,0 +1,93 @@
+<ion-content class="localizacion">
+  <main class="contenido">
+    <a class="regresar" routerLink="/tabs/inicio">← Volver a Inicio</a>
+    <header>
+      <span class="etiqueta">EXPLORA TU ENTORNO</span>
+      <h1>Bibliotecas cercanas</h1>
+      <p>Consulta tu ubicación y comprueba si estás dentro de una zona de referencia.</p>
+    </header>
+
+    <section class="tarjeta" aria-labelledby="ubicacion-titulo">
+      <div class="encabezado">
+        <h2 id="ubicacion-titulo">Mi ubicación</h2>
+        <span class="estado" [class.activo]="rastreando()">{{ rastreando() ? 'Rastreo activo' : 'Rastreo detenido' }}</span>
+      </div>
+      <div class="acciones">
+        <ion-button fill="outline" (click)="obtenerPosicion()" [disabled]="buscando() || rastreando()">{{ buscando() ? 'Buscando ubicación…' : 'Obtener ubicación' }}</ion-button>
+        @if (rastreando()) {
+          <ion-button (click)="detener()">Detener rastreo</ion-button>
+        } @else {
+          <ion-button (click)="iniciar()" [disabled]="buscando()">Iniciar rastreo</ion-button>
+        }
+      </div>
+      @if (error(); as mensaje) {
+        <p class="error" role="alert">{{ mensaje }}</p>
+      }
+      @if (posicion(); as punto) {
+        <dl class="medidas">
+          <div><dt>Latitud</dt><dd>{{ punto.coords.latitude.toFixed(5) }}°</dd></div>
+          <div><dt>Longitud</dt><dd>{{ punto.coords.longitude.toFixed(5) }}°</dd></div>
+          <div><dt>Precisión</dt><dd>±{{ punto.coords.accuracy.toFixed(1) }} m</dd></div>
+        </dl>
+      } @else {
+        <p class="nota" role="status">{{ rastreando() ? 'Esperando la primera ubicación…' : 'Todavía no hay una ubicación obtenida.' }}</p>
+      }
+      @if (enEmulador) {
+        <p class="nota">La ubicación que ves en el emulador es la configurada para la prueba.</p>
+      }
+      @if (rastreando() || actualizaciones()) {
+        <p class="nota">Actualizaciones recibidas: <strong>{{ actualizaciones() }}</strong></p>
+      }
+    </section>
+
+    <section class="tarjeta mapa-tarjeta" aria-labelledby="mapa-titulo">
+      <div class="encabezado">
+        <h2 id="mapa-titulo">Mapa de bibliotecas</h2>
+        <button type="button" class="enlace" (click)="centrar()" [disabled]="!posicion()">Centrar mapa</button>
+      </div>
+      <div #mapa class="mapa" aria-label="Mapa interactivo de ubicación y zona"></div>
+      @if (errorMapa()) {
+        <p class="nota" role="status">No se cargaron algunas calles del mapa. El GPS y la zona siguen disponibles.</p>
+      }
+      <p class="nota leyenda"><span><i class="punto"></i> Mi ubicación</span><span><i class="zona"></i> Zona de prueba</span></p>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="zona-titulo">
+      <div class="encabezado">
+        <h2 id="zona-titulo">Zona de biblioteca</h2>
+        <span class="estado" [class.activo]="zona()?.dentro">{{ zona() ? (zona()?.dentro ? 'Dentro de la zona' : 'Fuera de la zona') : 'Sin ubicación' }}</span>
+      </div>
+      <p class="nota">Toca el mapa para cambiar el centro del área de demostración.</p>
+      <label class="control">Radio: <strong>{{ radio() }} m</strong>
+        <input type="range" min="100" max="2000" step="50" [value]="radio()" (input)="cambiarRadio($any($event.target).value)">
+      </label>
+      @if (zona(); as resultado) {
+        <p class="nota">Distancia al centro: <strong>{{ resultado.distancia.toFixed(0) }} m</strong></p>
+      }
+      @if (eventoZona()) {
+        <p class="aviso" role="status">{{ eventoZona() }}</p>
+      }
+      <button type="button" class="enlace" (click)="restaurarZona()">Restaurar zona de referencia</button>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="sensor-titulo">
+      <div class="encabezado"><h2 id="sensor-titulo">Acelerómetro</h2></div>
+      <p class="nota">Actívalo y sacude el teléfono para volver a centrar el mapa.</p>
+      @if (sensorActivo()) {
+        <ion-button fill="outline" (click)="detenerSensor()">Detener sensor</ion-button>
+      } @else {
+        <ion-button fill="outline" (click)="iniciarSensor()">Activar sensor</ion-button>
+      }
+      @if (sensorMensaje()) {
+        <p class="nota" role="status">{{ sensorMensaje() }}</p>
+      }
+      @if (ejes(); as valor) {
+        <dl class="medidas">
+          <div><dt>X · m/s²</dt><dd>{{ valor.x.toFixed(2) }}</dd></div>
+          <div><dt>Y · m/s²</dt><dd>{{ valor.y.toFixed(2) }}</dd></div>
+          <div><dt>Z · m/s²</dt><dd>{{ valor.z.toFixed(2) }}</dd></div>
+        </dl>
+      }
+    </section>
+  </main>
+</ion-content>

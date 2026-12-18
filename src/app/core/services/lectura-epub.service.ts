@@ -2,10 +2,17 @@ import { inject, Injectable } from '@angular/core';
 import JSZip from 'jszip';
 import { SesionService } from './sesion.service';
 
-export const EDICIONES: Readonly<Record<string, { idGutenberg: number; sha256: string } | undefined>> = {
+export const EDICIONES: Readonly<Record<string, { idGutenberg?: number; sha256: string } | undefined>> = {
   'don-quijote-de-la-mancha': { idGutenberg: 2000, sha256: '9a40acbbc8e640fa0fdc51a057ab3905676d404c4ba44090184098d4d8244fc0' },
   'lazarillo-de-tormes': { idGutenberg: 320, sha256: '39f512f0e1f1ef3864ea7d49d52ccaa45a41540a81d0e80bcfbed9bdda08cda2' },
   miau: { idGutenberg: 52392, sha256: '9d5f4d26dc694360d3577033763bbde0ba6b08e5da327490a2c71db36125c034' },
+  'orgullo-y-prejuicio': { sha256: 'e2bb8a906ffd0e867e7bb4f68b9da2f6143e83a76e58c8b4dd2d2ce2bdddaad4' },
+  'el-retrato-de-dorian-gray': { sha256: 'ba802735d0bcd4fa85262f67ae82e5e5097ab3a78d383b09eae94cc870ca4d50' },
+  'sherlock-holmes': { sha256: '7f0f0bb987d9dc12dc86e98118cd4019d80419b96d6a12ec9383a7c758da68d0' },
+  'el-origen-de-las-especies': { sha256: '19ea05ef3b3eee666659b1e6c66e121145c6d0735e61f8cd93f90f701ff58aac' },
+  'emilio-o-de-la-educacion': { sha256: '108eab462e1e49ff9bb99f1037a5b37d84977e01ccbd645a1fed8a2cbd1184d7' },
+  'el-principe-feliz': { sha256: '71fdc3f0a6c3b6e40246f7849b3920d12d1d46761ca76bb6783fdfe41c661333' },
+  'maria-jorge-isaacs': { sha256: 'a390a0e1ede099b4113521bf92cb6be7f0adf4f26ae867c06da9cd0d46317e20' },
 };
 
 export interface SeccionEpub {
@@ -182,22 +189,30 @@ export class LecturaEpubService {
   private async obtener(id: string): Promise<ArrayBuffer> {
     const edicion = EDICIONES[id];
     if (!edicion) throw new Error('Este libro todavía no tiene una edición para leer.');
-    try {
-      const config = await fetch('/assets/libros/origen.json', { signal: AbortSignal.timeout(4000) });
-      const datos = config.ok ? await config.json() as { origen?: string } : {};
-      const origen = datos.origen ?? '';
-      const ruta = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/libros-ediciones\/$/.test(origen)
-        ? origen + id + '.epub'
-        : '/assets/libros/' + id + '.epub';
-      const respuesta = await fetch(ruta, { cache: 'no-store', signal: AbortSignal.timeout(30000) });
+    const nombre = id + '.epub';
+    const cargar = async (ruta: string): Promise<ArrayBuffer> => {
+      const respuesta = await fetch(ruta, { signal: AbortSignal.timeout(30000) });
       if (!respuesta.ok) throw new Error('EPUB no disponible.');
       const archivo = await respuesta.arrayBuffer();
       const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', archivo));
       const hash = Array.from(bytes, x => x.toString(16).padStart(2, '0')).join('');
       if (hash !== edicion.sha256) throw new Error('La edición recibida no coincide.');
       return archivo;
+    };
+    try {
+      return await cargar('/assets/libros/' + nombre);
     } catch {
-      throw new Error('No se pudo abrir el EPUB. Comprueba tu conexión e inténtalo de nuevo.');
+      if (edicion.idGutenberg) {
+        try {
+          const config = await fetch('/assets/libros/origen.json', { signal: AbortSignal.timeout(4000) });
+          const datos = config.ok ? await config.json() as { origen?: string } : {};
+          const origen = datos.origen ?? '';
+          if (/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/libros-ediciones\/$/.test(origen)) {
+            return await cargar(origen + nombre);
+          }
+        } catch {}
+      }
+      throw new Error('No se pudo abrir esta edición EPUB. Cierra el lector y vuelve a intentarlo.');
     }
   }
 

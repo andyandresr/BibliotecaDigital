@@ -32,11 +32,21 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/assets/libros/origen.json', route => route.fulfill({ json: {} }));
 });
 
-test('el lector abre las tres obras completas y el catálogo no ofrece el botón de lectura', async ({ page }) => {
+test('el lector abre las diez obras completas y el catálogo no ofrece el botón de lectura', async ({ page }) => {
+  await page.goto('/tabs/buscar');
+  await expect(page.getByRole('heading', { name: 'El principito', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Cien años de soledad', exact: true })).toHaveCount(0);
   for (const [titulo, id] of [
     ['Don Quijote de la Mancha', 'don-quijote-de-la-mancha'],
     ['Lazarillo de Tormes', 'lazarillo-de-tormes'],
     ['Miau', 'miau'],
+    ['El príncipe feliz', 'el-principe-feliz'],
+    ['María', 'maria-jorge-isaacs'],
+    ['Orgullo y prejuicio', 'orgullo-y-prejuicio'],
+    ['El retrato de Dorian Gray', 'el-retrato-de-dorian-gray'],
+    ['Sherlock Holmes: El sabueso de los Baskerville', 'sherlock-holmes'],
+    ['El origen de las especies', 'el-origen-de-las-especies'],
+    ['Emilio, o De la educación', 'emilio-o-de-la-educacion'],
   ]) {
     await page.goto('/tabs/buscar');
     await expect(page.getByRole('link', { name: 'Leer EPUB: ' + titulo })).toHaveCount(0);
@@ -274,4 +284,18 @@ test('oculta los controles y cambia el gesto o la fuente sin perder el lugar', a
   await expect(visor).toHaveJSProperty('scrollTop', y);
   await expect(page.locator('article.texto')).toHaveCSS('font-family', /monospace/);
   await expect(page.getByRole('button', { name: 'Cerrar libro' })).toBeHidden();
+});
+
+test('el visor no enmarca el texto y el botón de cerrar conserva su foco visible', async ({ page }) => {
+  await page.goto('/lectura/miau');
+  const visor = page.locator('.visor-lector');
+  await expect(visor.locator('article.texto')).toBeVisible();
+  await visor.focus();
+  await expect(visor).toBeFocused();
+  await expect(visor).toHaveCSS('outline-style', 'none');
+  await mostrarControles(page);
+  await page.keyboard.press('Tab');
+  const cerrar = page.getByRole('button', { name: 'Cerrar libro' });
+  await cerrar.focus();
+  await expect(cerrar).toHaveCSS('outline-style', 'solid');
 });

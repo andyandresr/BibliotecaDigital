@@ -24,11 +24,11 @@ describe('InicioPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Hola, lector');
   });
 
-  it('encuentra libros por autor aunque la búsqueda no tenga tildes', () => {
+  it('encuentra libros por título aunque la búsqueda no tenga tildes', () => {
     const inicio = TestBed.createComponent(InicioPage).componentInstance;
-    inicio.actualizarBusqueda('garcia marquez');
+    inicio.actualizarBusqueda('maria');
 
-    expect(inicio.librosFiltrados.map(({ titulo }) => titulo)).toEqual(['Cien años de soledad']);
+    expect(inicio.librosFiltrados.map(({ titulo }) => titulo)).toEqual(['María']);
   });
 
   it('muestra los avisos de pendientes y confirmación sin referencias técnicas', () => {

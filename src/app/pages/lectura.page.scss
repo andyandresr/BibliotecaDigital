@@ -8,7 +8,8 @@ a { color: var(--acento); font-weight: 650; }
 .rotulo h1 { font-size: .88rem; font-weight: 750; }
 .rotulo p { margin-top: 3px; font-size: .73rem; color: color-mix(in srgb, var(--tinta) 75%, var(--papel)); }
 .icono-lector { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 50%; color: var(--tinta); background: color-mix(in srgb, var(--papel) 89%, var(--tinta)); font-size: 22px; }
-button:focus-visible, select:focus-visible, input:focus-visible, .visor-lector:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.visor-lector:focus { outline: none; }
 button[disabled] { opacity: .4; }
 .letras { font-family: Georgia, serif; font-size: 20px; }
 .marcada, .marca-panel { color: var(--acento); }

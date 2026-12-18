@@ -3,19 +3,26 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 
+import { mensajeAcceso, mensajeRegistro } from './errores-auth';
+
 @Injectable({ providedIn: 'root' })
 export class SesionService {
   private readonly sesion = signal<Session | null>(null);
   private readonly habilitado = signal(false);
   private cliente?: SupabaseClient;
   private cambiando = false;
+  private arranque?: Promise<void>;
 
   readonly disponible = this.habilitado.asReadonly();
   readonly errorEnlace = signal('');
   readonly usuario = () => this.sesion()?.user ?? null;
   readonly identificado = () => this.usuario() !== null;
 
-  async inicializar(): Promise<void> {
+  inicializar(): Promise<void> {
+    return this.arranque ??= this.configurar();
+  }
+
+  private async configurar(): Promise<void> {
     try {
       const respuesta = await fetch('/assets/supabase.config.json', {
         signal: AbortSignal.timeout(4000),
@@ -54,7 +61,44 @@ export class SesionService {
     }
   }
 
+  async confirmarFavorito(operacion: {
+    id: string;
+    accion: 'agregar' | 'quitar';
+    libroId?: string;
+    titulo?: string;
+    autor?: string;
+  }): Promise<string> {
+    const cliente = this.cliente;
+    if (!cliente || !this.identificado()) throw new Error('Inicia sesión para sincronizar tus favoritos.');
+    const { data, error } = await cliente.rpc('bookshelf_sync_favorite', {
+      p_operation_id: operacion.id,
+      p_action: operacion.accion,
+      p_book_id: operacion.libroId ?? null,
+      p_title: operacion.titulo ?? null,
+      p_author: operacion.autor ?? null
+    }).abortSignal(AbortSignal.timeout(9000));
+    if (error || typeof data !== 'string' || !Number.isFinite(Date.parse(data))) {
+      throw new Error('Supabase no confirmó el favorito.');
+    }
+    return data;
+  }
+
+  async confirmarPrestamo(id: string, accion: 'registrar' | 'devolver', prestamo: object): Promise<string> {
+    const cliente = this.cliente;
+    if (!cliente || !this.identificado()) throw new Error('Inicia sesión para sincronizar tus préstamos.');
+    const { data, error } = await cliente.rpc('bookshelf_sync_loan', {
+      p_operation_id: id,
+      p_action: accion,
+      p_loan: prestamo
+    }).abortSignal(AbortSignal.timeout(9000));
+    if (error || typeof data !== 'string' || !Number.isFinite(Date.parse(data))) {
+      throw new Error('Supabase no confirmó el préstamo.');
+    }
+    return data;
+  }
+
   async iniciar(correo: string, password: string): Promise<void> {
+    await this.inicializar();
     if (!this.cliente) throw new Error('La prueba de inicio de sesión aún no está conectada a Supabase.');
     this.cambiando = true;
     try {
@@ -62,9 +106,7 @@ export class SesionService {
         email: correo.trim(), password,
       });
       if (error || !data.session) {
-        throw new Error(error?.status === 400 || error?.status === 401
-          ? 'No se pudo iniciar sesión. Revisa el correo, la contraseña o la confirmación de la cuenta.'
-          : 'No se pudo conectar con Supabase. Inténtalo de nuevo.');
+        throw new Error(mensajeAcceso(error));
       }
       location.replace('/tabs/inicio');
     } finally {
@@ -73,6 +115,7 @@ export class SesionService {
   }
 
   async registrar(nombre: string, correo: string, password: string): Promise<void> {
+    await this.inicializar();
     if (!this.cliente) throw new Error('El registro aún no está conectado a Supabase.');
     const fullName = nombre.trim();
     if (!fullName || fullName.length > 70) throw new Error('Escribe el nombre que quieres mostrar.');
@@ -88,14 +131,7 @@ export class SesionService {
             : location.origin + '/login',
         },
       });
-      if (error) {
-        if (error.code === 'email_address_not_authorized') {
-          throw new Error('Este correo no está habilitado en el proyecto de prueba.');
-        }
-        if (error.status === 429) throw new Error('Espera unos minutos antes de intentarlo otra vez.');
-        if (error.code === 'weak_password') throw new Error('Escoge una contraseña más segura.');
-        throw new Error('No se pudo completar el registro. Revisa tus datos o intenta más tarde.');
-      }
+      if (error) throw new Error(mensajeRegistro(error));
       if (data.session) location.replace('/tabs/inicio');
     } finally {
       this.cambiando = false;

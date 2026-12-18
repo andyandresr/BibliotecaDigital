@@ -64,6 +64,11 @@
       ></ion-searchbar>
     </section>
 
+    <a class="bibliotecas-acceso" routerLink="/bibliotecas-cercanas">
+      <span aria-hidden="true">◎</span>
+      <span><strong>Bibliotecas cercanas</strong><small>Explora el mapa y tu ubicación</small></span>
+      <span aria-hidden="true">›</span>
+    </a>
     <section class="categories-section">
       <div class="section-heading">
         <h3>Explora categorías</h3>
@@ -120,12 +125,7 @@
             <div [class]="'book-cover ' + (libro.estiloPortada || libro.colorPortada)">
               <span class="cover-author">{{ libro.autor }}</span>
               <div class="cover-title">
-                @if (libro.id === 'el-principito') {
-                  <span>El</span>
-                  <strong>principito</strong>
-                } @else {
-                  <strong>{{ libro.titulo }}</strong>
-                }
+                <strong>{{ libro.titulo }}</strong>
               </div>
               <span class="cover-decoration" aria-hidden="true">✦</span>
             </div>

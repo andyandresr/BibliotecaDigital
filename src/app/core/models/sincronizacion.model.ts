@@ -18,6 +18,7 @@ export interface OperacionSincronizacion {
   fecha: string;
   datos: RegistroSincronizable[];
   solicitud?: { libroId: string; dato: RegistroSincronizable };
+  libroIdObjetivo?: string;
 }
 
 export interface ConfirmacionSincronizacion {

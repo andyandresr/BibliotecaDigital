@@ -205,7 +205,8 @@ export class OfflineStorageService {
   async guardarCambio<T extends TipoColeccion, D extends RegistroSincronizable>(
     tipo: T,
     accion: AccionesColeccion[T],
-    datos: D[] | ((actuales: D[]) => D[])
+    datos: D[] | ((actuales: D[]) => D[]),
+    libroIdObjetivo?: string
   ): Promise<void> {
     return this.ejecutarEnCola(async () => {
       const storage = await this.obtenerInstancia();
@@ -222,6 +223,7 @@ export class OfflineStorageService {
         )
       ];
       const operacion = this.crearOperacion(tipo, accion, proyeccion);
+      if (libroIdObjetivo) operacion.libroIdObjetivo = libroIdObjetivo;
 
       await this.guardarRegistro(storage, {
         ...registro,
@@ -279,11 +281,11 @@ export class OfflineStorageService {
     });
   }
 
-  async obtenerOperacionPendiente(): Promise<OperacionSincronizacion | null> {
+  async obtenerOperacionPendiente(tipo?: TipoColeccion | TipoColeccion[]): Promise<OperacionSincronizacion | null> {
     return this.ejecutarEnCola(async () => {
       const storage = await this.obtenerInstancia();
       const registro = await this.leerRegistro(storage);
-      return registro.pendientes[0] ?? null;
+      return (tipo ? registro.pendientes.find(op => Array.isArray(tipo) ? tipo.includes(op.tipo) : op.tipo === tipo) : registro.pendientes[0]) ?? null;
     });
   }
 
@@ -291,7 +293,7 @@ export class OfflineStorageService {
     return this.ejecutarEnCola(async () => {
       const storage = await this.obtenerInstancia();
       const registro = await this.leerRegistro(storage);
-      const operacion = registro.pendientes[0];
+      const operacion = registro.pendientes.find(op => op.id === id);
 
       if (!operacion || operacion.id !== id) {
         throw new Error('La confirmación no corresponde a la operación pendiente.');
@@ -309,7 +311,7 @@ export class OfflineStorageService {
       await this.guardarRegistro(storage, {
         ...registro,
         colecciones,
-        pendientes: registro.pendientes.slice(1),
+        pendientes: registro.pendientes.filter(op => op.id !== id),
         confirmadas: [...registro.confirmadas, {
           id: operacion.id,
           tipo: operacion.tipo,
