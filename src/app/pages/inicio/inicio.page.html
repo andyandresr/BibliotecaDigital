@@ -47,26 +47,53 @@
       }
     </div>
 
-    <section class="greeting">
-      <span class="eyebrow">TU BIBLIOTECA DIGITAL</span>
-      <h2>Hola, lector</h2>
-      <p>¿Qué historia te gustaría descubrir hoy?</p>
-    </section>
+    <header class="greeting">
+      <div>
+        <h2>Hola{{ nombreSaludo() ? ', ' + nombreSaludo() : '' }}</h2>
+        @if (sesion.identificado() && !nombreSaludo()) {
+          <a class="greeting-name" routerLink="/tabs/perfil" [queryParams]="{ editar: '1' }">Añadir mi nombre</a>
+        }
+      </div>
+      <a class="greeting-search" routerLink="/tabs/buscar" aria-label="Buscar libros">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"></circle>
+          <path d="m16 16 4 4"></path>
+        </svg>
+      </a>
+    </header>
 
-    <section class="search-section">
-      <ion-searchbar
-        [ngModel]="termino"
-        (ngModelChange)="actualizarBusqueda($event)"
-        placeholder="Buscar libros o autores..."
-        aria-label="Buscar libros por título o autor"
-        animated="true"
-        class="book-search"
-      ></ion-searchbar>
-    </section>
+    @if (continuar(); as recientes) {
+      @if (recientes.length) {
+        <section class="continuar" aria-labelledby="titulo-continuar">
+          <div class="section-heading">
+            <h3 id="titulo-continuar">Continuar</h3>
+          </div>
+          <div class="continuar-fila">
+            @for (lectura of recientes; track lectura.libro.id) {
+              <a class="continuar-tarjeta" [routerLink]="['/lectura', lectura.libro.id]"
+                [queryParams]="{ desde: 'inicio' }" [attr.aria-label]="'Continuar ' + lectura.libro.titulo">
+                <img [src]="'assets/libros/portadas/' + lectura.libro.id + '.svg'" alt="" width="46" height="65" loading="lazy">
+                <span class="continuar-texto">
+                  <strong>{{ lectura.libro.titulo }}</strong>
+                  <span>{{ lectura.libro.autor }}</span>
+                  <small>{{ lectura.tituloSeccion || 'Retomar lectura' }}</small>
+                </span>
+                <span class="continuar-flecha" aria-hidden="true">›</span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+    }
 
     <a class="bibliotecas-acceso" routerLink="/bibliotecas-cercanas">
-      <span aria-hidden="true">◎</span>
-      <span><strong>Bibliotecas cercanas</strong><small>Explora el mapa y tu ubicación</small></span>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
+        stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z"></path>
+        <circle cx="12" cy="10" r="2.3"></circle>
+      </svg>
+      <span>Bibliotecas cercanas</span>
       <span aria-hidden="true">›</span>
     </a>
     <section class="categories-section">
@@ -122,13 +149,11 @@
             (keydown.space)="abrirMenuConTeclado($event, libro.id)"
             (keydown.escape)="cerrarMenu()"
           >
-            <div [class]="'book-cover ' + (libro.estiloPortada || libro.colorPortada)">
-              <span class="cover-author">{{ libro.autor }}</span>
-              <div class="cover-title">
-                <strong>{{ libro.titulo }}</strong>
-              </div>
-              <span class="cover-decoration" aria-hidden="true">✦</span>
-            </div>
+            <button type="button" [class]="'book-cover portada-real ' + (libro.estiloPortada || libro.colorPortada)"
+              [attr.aria-label]="'Abrir ' + libro.titulo"
+              (contextmenu)="$event.preventDefault()" (click)="abrirLibro(libro.id)">
+              <img [src]="'assets/libros/portadas/' + libro.id + '.svg'" alt="" loading="lazy">
+            </button>
 
             <ion-card-content>
               <h4>{{ libro.titulo }}</h4>
@@ -160,7 +185,7 @@
         } @empty {
           <div class="empty-results">
             <h3>No encontramos libros</h3>
-            <p>Prueba con otro título, autor o categoría.</p>
+            <p>Prueba con otra categoría.</p>
           </div>
         }
       </div>

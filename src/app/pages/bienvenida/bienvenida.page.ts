@@ -1,7 +1,8 @@
 
-import { Component } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { IonContent, IonButton } from '@ionic/angular';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { SesionService } from '../../core/services/sesion.service';
 
 @Component({
   selector: 'app-bienvenida',
@@ -9,4 +10,15 @@ import { RouterLink } from '@angular/router';
   styleUrls: ['./bienvenida.page.scss'],
   imports: [IonContent, IonButton, RouterLink],
 })
-export class BienvenidaPage {}
+export class BienvenidaPage {
+  constructor() {
+    const sesion = inject(SesionService);
+    const router = inject(Router);
+
+    effect(() => {
+      if (sesion.identificado()) {
+        void router.navigateByUrl('/tabs/inicio', { replaceUrl: true });
+      }
+    });
+  }
+}

@@ -211,7 +211,13 @@
   min-height: 108px;
 }
 
+.book-cover:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .book-cover {
+  text-decoration: none;
   width: 64px;
   height: 84px;
   flex-shrink: 0;
@@ -393,4 +399,26 @@
   border: 2px solid var(--teal);
   border-radius: 50%;
   opacity: 0.6;
+}
+
+.book-cover.portada-real {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  width: fit-content;
+  max-width: 64px;
+  justify-self: start;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.book-cover.portada-real img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  min-width: 0;
+  object-fit: contain;
+  border-radius: inherit;
 }

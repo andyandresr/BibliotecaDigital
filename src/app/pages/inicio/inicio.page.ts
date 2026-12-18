@@ -1,10 +1,8 @@
-import { ChangeDetectorRef, Component, inject, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   IonContent,
-  IonSearchbar,
   IonChip,
   IonCard,
   IonCardContent,
@@ -13,6 +11,8 @@ import {
 } from '@ionic/angular';
 import type { Libro } from '../../core/models/libro.model';
 import { LibroService } from '../../core/services/libro.service';
+import { LecturaEpubService } from '../../core/services/lectura-epub.service';
+import { nombreDeCuenta, nombreDePerfilLocal } from '../../core/services/nombre-perfil';
 import { SesionService } from '../../core/services/sesion.service';
 import { SincronizacionService } from '../../core/services/sincronizacion.service';
 import { NetworkService } from '../../core/services/network.service';
@@ -25,9 +25,7 @@ import { AvisoSincronizacionInicioService } from './aviso-sincronizacion-inicio.
   styleUrls: ['./inicio.page.scss'],
   imports: [
     AsyncPipe,
-    FormsModule,
     IonContent,
-    IonSearchbar,
     IonChip,
     IonCard,
     IonCardContent,
@@ -37,10 +35,27 @@ import { AvisoSincronizacionInicioService } from './aviso-sincronizacion-inicio.
 })
 export class InicioPage implements OnDestroy {
   readonly sesion = inject(SesionService);
+  private readonly revisionSaludo = signal(0);
+  readonly nombreSaludo = computed(() => {
+    this.revisionSaludo();
+    const usuario = this.sesion.usuario();
+    if (!usuario) return 'lector';
+    const nombre = nombreDePerfilLocal(usuario.id) || nombreDeCuenta(usuario.user_metadata);
+    return nombre.split(/\s+/, 1)[0];
+  });
+  private readonly router = inject(Router);
+  private readonly lectura = inject(LecturaEpubService);
+  private readonly revisionLecturas = signal(0);
+  readonly continuar = computed(() => {
+    this.revisionLecturas();
+    return this.libros.flatMap(libro => {
+      const avance = this.lectura.resumenLectura(libro.id);
+      return avance ? [{ libro, ...avance }] : [];
+    }).sort((a, b) => b.fecha - a.fecha);
+  });
   readonly estadoConexion$ = this.networkService.estado$;
   readonly estadoSincronizacion$ = this.sincronizacionService.estado$;
   readonly confirmacionesRecientes$ = this.avisoSincronizacionInicio.confirmacionesRecientes$;
-  termino = '';
   categoriaSeleccionada = 'Todos';
   menuAbiertoPara: string | null = null;
   readonly libros: Libro[];
@@ -68,34 +83,16 @@ export class InicioPage implements OnDestroy {
   }
 
   get librosFiltrados(): Libro[] {
-    const busqueda = this.normalizarTexto(this.termino ?? '');
-
-    return this.libros.filter(libro => {
-      const coincideBusqueda =
-        this.normalizarTexto(libro.titulo).includes(busqueda) ||
-        this.normalizarTexto(libro.autor).includes(busqueda);
-      const coincideCategoria =
-        this.categoriaSeleccionada === 'Todos' ||
-        libro.categoria === this.categoriaSeleccionada;
-
-      return coincideBusqueda && coincideCategoria;
-    });
+    return this.categoriaSeleccionada === 'Todos'
+      ? this.libros
+      : this.libros.filter(libro => libro.categoria === this.categoriaSeleccionada);
   }
 
   get tituloLista(): string {
-    if (this.termino.trim()) {
-      return 'Resultados de búsqueda';
-    }
-
     return this.categoriaSeleccionada === 'Todos'
       ? 'Todos los libros'
       : this.categorias.find(item => item.valor === this.categoriaSeleccionada)
           ?.etiqueta ?? 'Libros';
-  }
-
-  actualizarBusqueda(valor: string | null | undefined): void {
-    this.termino = valor ?? '';
-    this.cerrarMenu();
   }
 
   seleccionarCategoria(categoria: string, event?: Event): void {
@@ -107,6 +104,12 @@ export class InicioPage implements OnDestroy {
 
     this.categoriaSeleccionada = categoria;
     this.cerrarMenu();
+  }
+
+  abrirLibro(id: string): void {
+    if (this.menuAbiertoPara === id) return;
+    this.cerrarMenu();
+    void this.router.navigate(['/lectura', id], { queryParams: { desde: 'inicio' } });
   }
 
   iniciarLongPress(event: TouchEvent | MouseEvent, libroId: string): void {
@@ -197,6 +200,11 @@ export class InicioPage implements OnDestroy {
     await alerta.present();
   }
 
+  ionViewWillEnter(): void {
+    this.revisionSaludo.update(valor => valor + 1);
+    this.revisionLecturas.update(valor => valor + 1);
+  }
+
   ionViewWillLeave(): void {
     this.cerrarMenu();
   }
@@ -206,8 +214,4 @@ export class InicioPage implements OnDestroy {
     this.menuAbiertoPara = null;
   }
 
-  private normalizarTexto(valor: string): string {
-    return valor.trim().toLowerCase().normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
-  }
 }

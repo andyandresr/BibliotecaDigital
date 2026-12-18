@@ -47,7 +47,7 @@ test('el invitado explora y recibe avisos sin guardar solicitudes', async ({ pag
 
 test('el lector inicia sesión, accede a su perfil y vuelve a invitado al cerrar', async ({ page }) => {
   const url = 'https://bookshelfprueba.supabase.co';
-  const usuario = {
+  let usuario: { id: string; email: string; aud: string; user_metadata: Record<string, string> } = {
     id: 'c0426a8d-30cc-4c65-a62d-90dcff12e889',
     email: 'lector@example.test',
     aud: 'authenticated',
@@ -55,9 +55,9 @@ test('el lector inicia sesión, accede a su perfil y vuelve a invitado al cerrar
   };
   let llamadasLogin = 0;
   let llamadasLogout = 0;
-  await page.route('**/assets/supabase.config.json', route =>
+  await page.context().route('**/assets/supabase.config.json', route =>
     route.fulfill({ json: { url, publishableKey: 'sb_publishable_prueba_aislada' } }));
-  await page.route(url + '/auth/v1/**', async route => {
+  await page.context().route(url + '/auth/v1/**', async route => {
     const peticion = route.request();
     const path = new URL(peticion.url()).pathname;
     const headers = { 'access-control-allow-origin': '*' };
@@ -81,12 +81,33 @@ test('el lector inicia sesión, accede a su perfil y vuelve a invitado al cerrar
       await route.fulfill({ headers, status: 404, json: { message: 'Ruta no prevista' } });
     }
   });
-  await page.goto('/login');
+  await page.goto('/bienvenida');
+  await page.locator('ion-button.start-button').click();
+  await expect(page).toHaveURL(/\/login$/);
   await page.locator('ion-input#email input').fill(usuario.email);
   await page.locator('ion-input#password input').fill('clave-de-prueba');
   await page.locator('ion-button.login-button').click();
   await expect(page).toHaveURL(/\/tabs\/inicio$/);
   expect(llamadasLogin).toBe(1);
+  await expect(page.getByRole('heading', { name: 'Hola, Lucía', exact: true })).toBeVisible();
+
+  await page.goBack({ waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/tabs\/inicio$/);
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/tabs\/inicio$/);
+
+  const reabierta = await page.context().newPage();
+  try {
+    await reabierta.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(reabierta).toHaveURL(/\/tabs\/inicio$/);
+    await expect(reabierta.getByRole('heading', { name: 'Hola, Lucía', exact: true })).toBeVisible();
+    await reabierta.locator('ion-tab-button[tab="perfil"]').click();
+    await expect(reabierta.getByText('Lucía de Prueba', { exact: true })).toBeVisible();
+    expect(llamadasLogin).toBe(1);
+  } finally {
+    await reabierta.close();
+  }
+
   await expect(page.locator('.guest-notice')).toHaveCount(0);
   await expect(page.locator('.guest-login-button')).toHaveCount(0);
   await abrirBuscar(page);
@@ -98,11 +119,32 @@ test('el lector inicia sesión, accede a su perfil y vuelve a invitado al cerrar
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/\/tabs\/inicio$/);
   expect(llamadasLogout).toBe(1);
+  await expect(page.getByRole('heading', { name: 'Hola, lector', exact: true })).toBeVisible();
   await expect(page.locator('.guest-notice')).toBeVisible();
   await expect(page.locator('.guest-login-button')).toBeVisible();
   await page.locator('ion-tab-button[tab="perfil"]').click();
   await expect(page.getByRole('heading', { name: 'Invitado' })).toBeVisible();
   await expect(page.getByText(usuario.email, { exact: true })).toHaveCount(0);
+
+  usuario = {
+    id: '810561cc-981c-4819-8441-fc3519887976',
+    email: 'segunda@example.test',
+    aud: 'authenticated',
+    user_metadata: {},
+  };
+  await page.goto('/login');
+  await page.locator('ion-input#email input').fill(usuario.email);
+  await page.locator('ion-input#password input').fill('clave-de-prueba');
+  await page.locator('ion-button.login-button').click();
+  await expect(page).toHaveURL('http://localhost:4200/tabs/inicio');
+  await expect(page.getByRole('heading', { name: 'Hola', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hola, lector', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Añadir mi nombre' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Miguel de Prueba');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await page.locator('ion-tab-button[tab="inicio"]').click();
+  await expect(page.getByRole('heading', { name: 'Hola, Miguel', exact: true })).toBeVisible();
+  expect(llamadasLogin).toBe(2);
 });
 
 test('Regístrate abre el formulario y solicita confirmación con el nombre elegido', async ({ page }) => {
@@ -178,4 +220,17 @@ test('Cancelar y la X cierran el registro sin enviar el formulario', async ({ pa
   }
   await abrir.click();
   await expect(clave).toHaveValue('');
+});
+
+test('la navegación inferior funciona sin menú lateral en pantallas estrechas y anchas', async ({ page }) => {
+  await page.route('**/assets/supabase.config.json', route => route.fulfill({ json: {} }));
+  for (const width of [393, 1024]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/tabs/inicio', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('ion-menu, ion-split-pane')).toHaveCount(0);
+    await expect(page.locator('ion-tab-bar[slot="bottom"] ion-tab-button')).toHaveCount(5);
+    await expect(page.locator('ion-tab-bar[slot="bottom"]')).toBeVisible();
+    await abrirBuscar(page);
+    await expect(page.locator('ion-menu, ion-split-pane')).toHaveCount(0);
+  }
 });

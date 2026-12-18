@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import JSZip from 'jszip';
 import { SesionService } from './sesion.service';
 
-export const EDICIONES: Readonly<Record<string, { idGutenberg?: number; sha256: string } | undefined>> = {
+export const EDICIONES: Readonly<Record<string, { idGutenberg?: number; sha256: string; privada?: true; retiradas?: readonly number[] } | undefined>> = {
   'don-quijote-de-la-mancha': { idGutenberg: 2000, sha256: '9a40acbbc8e640fa0fdc51a057ab3905676d404c4ba44090184098d4d8244fc0' },
   'lazarillo-de-tormes': { idGutenberg: 320, sha256: '39f512f0e1f1ef3864ea7d49d52ccaa45a41540a81d0e80bcfbed9bdda08cda2' },
   miau: { idGutenberg: 52392, sha256: '9d5f4d26dc694360d3577033763bbde0ba6b08e5da327490a2c71db36125c034' },
@@ -25,6 +25,7 @@ interface DescargaEpub {
   cuenta: string;
   id: string;
   archivo: ArrayBuffer;
+  edicion?: string;
 }
 
 export type FuenteLectura = 'editorial' | 'moderna' | 'mono';
@@ -38,7 +39,27 @@ export interface LugarLectura {
   diseno?: string;
 }
 
+export interface ResaltadoLectura {
+  seccion: number;
+  ancla: number;
+  fin: number;
+  texto: string;
+}
+
+function esLugarLectura(valor: LugarLectura | null | undefined): valor is LugarLectura {
+  return !!valor && Number.isSafeInteger(valor.seccion) && valor.seccion >= 0 &&
+    Number.isSafeInteger(valor.ancla) && valor.ancla >= 0;
+}
+
+function esResaltadoLectura(valor: ResaltadoLectura | null): valor is ResaltadoLectura {
+  return !!valor && esLugarLectura(valor) && Number.isSafeInteger(valor.fin) && valor.fin > valor.ancla &&
+    valor.fin - valor.ancla <= 1200 && typeof valor.texto === 'string' && valor.texto.length > 0 &&
+    valor.texto.length <= 1200;
+}
+
 interface ProgresoEpub {
+  edicion?: string;
+  tituloSeccion?: string;
   pagina?: number;
   diseno?: string;
   tono: TonoLectura;
@@ -50,19 +71,33 @@ interface ProgresoEpub {
   modo: ModoLectura;
   negrita: boolean;
   espaciado: boolean;
-  marca: LugarLectura | null;
+  marcas: LugarLectura[];
+  resaltados: ResaltadoLectura[];
 }
 
 const formato = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'section', 'blockquote', 'pre', 'br', 'hr', 'em', 'strong', 'b', 'i', 'ul', 'ol', 'li', 'sup', 'sub', 'table', 'thead', 'tbody', 'tr', 'td', 'th']);
 const excluir = new Set(['script', 'style', 'link', 'iframe', 'object', 'embed', 'img', 'svg', 'audio', 'video', 'form']);
 
-function copiarTexto(origen: Node, destino: Node, documento: Document): void {
+function copiarTexto(origen: Node, destino: Node, documento: Document, ilustraciones: boolean): void {
+  if (ilustraciones && origen instanceof Element && origen.localName === 'img') {
+    const src = origen.getAttribute('src') ?? '';
+    if (src.length > 800050 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src)) return;
+    const imagen = documento.createElement('img');
+    imagen.src = src;
+    imagen.alt = (origen.getAttribute('alt') ?? '').slice(0, 180);
+    for (const nombre of ['width', 'height']) {
+      const valor = Number(origen.getAttribute(nombre));
+      if (Number.isSafeInteger(valor) && valor > 0 && valor <= 5000) imagen.setAttribute(nombre, String(valor));
+    }
+    destino.appendChild(imagen);
+    return;
+  }
   if (origen.nodeType === Node.TEXT_NODE) {
     destino.appendChild(documento.createTextNode(origen.textContent ?? ''));
   } else if (origen instanceof Element && !excluir.has(origen.localName)) {
     const nodo = formato.has(origen.localName) ? documento.createElement(origen.localName) : destino;
     if (nodo !== destino) destino.appendChild(nodo);
-    for (const hijo of Array.from(origen.childNodes)) copiarTexto(hijo, nodo, documento);
+    for (const hijo of Array.from(origen.childNodes)) copiarTexto(hijo, nodo, documento, ilustraciones);
   }
 }
 
@@ -72,7 +107,7 @@ function rutaInterna(paquete: string, archivo: string): string {
   return decodeURIComponent(url.pathname.slice(1));
 }
 
-async function extraerSecciones(archivo: ArrayBuffer): Promise<SeccionEpub[]> {
+async function extraerSecciones(archivo: ArrayBuffer, ilustraciones: boolean): Promise<SeccionEpub[]> {
   const zip = await JSZip.loadAsync(archivo);
   const parser = new DOMParser();
   async function xml(ruta: string): Promise<Document> {
@@ -98,7 +133,7 @@ async function extraerSecciones(archivo: ArrayBuffer): Promise<SeccionEpub[]> {
     const contenido = (await xml(rutaInterna(ruta, enlace))).getElementsByTagNameNS('*', 'body')[0];
     if (!contenido?.textContent?.trim()) continue;
     const visual = document.implementation.createHTMLDocument('');
-    for (const nodo of Array.from(contenido.childNodes)) copiarTexto(nodo, visual.body, visual);
+    for (const nodo of Array.from(contenido.childNodes)) copiarTexto(nodo, visual.body, visual, ilustraciones);
     if (!visual.body.textContent?.trim()) continue;
     const titulo = visual.body.querySelector('h1, h2, h3, h4')?.textContent?.replace(/\s+/g, ' ').trim();
     secciones.push({ titulo: titulo?.slice(0, 120) || 'Sección ' + (secciones.length + 1), contenido: visual.body.innerHTML });
@@ -114,7 +149,11 @@ export class LecturaEpubService {
 
   async abrir(id: string): Promise<SeccionEpub[]> {
     const local = await this.local(id).catch(() => undefined);
-    return extraerSecciones(local?.archivo ?? await this.obtener(id));
+    const edicion = EDICIONES[id];
+    const vigente = !edicion?.retiradas || local?.edicion === edicion.sha256;
+    const archivo = local && vigente ? local.archivo : await this.obtener(id);
+    if (local && !vigente) await this.guardarArchivo(id, local.cuenta, archivo).catch(() => undefined);
+    return extraerSecciones(archivo, edicion?.privada === true);
   }
 
   async descargado(id: string): Promise<boolean> {
@@ -125,13 +164,17 @@ export class LecturaEpubService {
     const cuenta = this.sesion.usuario()?.id;
     if (!cuenta) throw new Error('Inicia sesión para descargar libros.');
     const archivo = await this.obtener(id);
-    if (this.sesion.usuario()?.id !== cuenta) throw new Error('Cambió la sesión. Vuelve a intentarlo.');
+    await this.guardarArchivo(id, cuenta, archivo);
+  }
+
+  private async guardarArchivo(id: string, cuenta: string, archivo: ArrayBuffer): Promise<void> {
     const base = await this.abrirBase();
+    if (this.sesion.usuario()?.id !== cuenta) throw new Error('Cambió la sesión. Vuelve a intentarlo.');
     await new Promise<void>((resolver, rechazar) => {
       const transaccion = base.transaction('libros', 'readwrite');
       transaccion.oncomplete = () => resolver();
       transaccion.onabort = () => rechazar(new Error('No se pudo guardar el EPUB en este dispositivo.'));
-      transaccion.objectStore('libros').put({ clave: cuenta + ':' + id, cuenta, id, archivo } satisfies DescargaEpub);
+      transaccion.objectStore('libros').put({ clave: cuenta + ':' + id, cuenta, id, archivo, edicion: EDICIONES[id]?.sha256 } satisfies DescargaEpub);
     });
   }
 
@@ -144,14 +187,21 @@ export class LecturaEpubService {
   }
 
   progreso(id: string): ProgresoEpub {
-    const inicio: ProgresoEpub = { seccion: 0, desplazamiento: 0, letra: 18, ancla: null, fuente: 'editorial', modo: 'horizontal', negrita: false, espaciado: false, tono: 'app', marca: null };
+    const inicio: ProgresoEpub = { seccion: 0, desplazamiento: 0, letra: 18, ancla: null, fuente: 'editorial', modo: 'horizontal', negrita: false, espaciado: false, tono: 'app', marcas: [], resaltados: [] };
     try {
-      const datos = JSON.parse(localStorage.getItem(this.claveProgreso(id)) ?? 'null') as (Partial<ProgresoEpub> & { fuenteSans?: boolean }) | null;
-      const seccion = datos?.seccion;
-      const desplazamiento = datos?.desplazamiento;
+      const datos = JSON.parse(localStorage.getItem(this.claveProgreso(id)) ?? 'null') as (Partial<ProgresoEpub> & { fuenteSans?: boolean; marca?: LugarLectura | null }) | null;
+      const edicion = EDICIONES[id];
+      const retiradas = datos && datos.edicion !== edicion?.sha256 ? (edicion?.retiradas ?? []) : [];
+      const indice = typeof datos?.seccion === 'number' && Number.isSafeInteger(datos.seccion) && datos.seccion >= 0 ? datos.seccion : 0;
+      const antes = (i: number) => i - retiradas.filter(n => n < i).length;
+      const quitada = retiradas.includes(indice);
+      const ajustar = <T extends { seccion: number }>(lista: T[]): T[] =>
+        lista.filter(lugar => !retiradas.includes(lugar.seccion)).map(lugar => ({ ...lugar, seccion: antes(lugar.seccion) }));
+      const seccion = antes(indice);
+      const desplazamiento = quitada ? 0 : datos?.desplazamiento;
       const letra = datos?.letra;
-      const ancla = datos?.ancla;
-      const marca = datos?.marca;
+      const ancla = quitada ? 0 : datos?.ancla;
+      const marcaAnterior = datos?.marca;
       return {
         ancla: typeof ancla === 'number' && Number.isSafeInteger(ancla) && ancla >= 0 ? ancla : null,
         fuente: datos?.fuente === 'moderna' || datos?.fuente === 'mono' ? datos.fuente : datos?.fuenteSans ? 'moderna' : 'editorial',
@@ -159,9 +209,11 @@ export class LecturaEpubService {
         negrita: datos?.negrita === true,
         espaciado: datos?.espaciado === true,
         tono: datos?.tono === 'papel' || datos?.tono === 'sepia' || datos?.tono === 'tinta' ? datos.tono : 'app',
-        pagina: Number.isSafeInteger(datos?.pagina) && (datos?.pagina ?? -1) >= 0 ? datos?.pagina : undefined,
-        diseno: typeof datos?.diseno === 'string' ? datos.diseno : undefined,
-        marca: marca && Number.isSafeInteger(marca.seccion) && marca.seccion >= 0 && Number.isSafeInteger(marca.ancla) && marca.ancla >= 0 ? marca : null,
+        pagina: !quitada && Number.isSafeInteger(datos?.pagina) && (datos?.pagina ?? -1) >= 0 ? datos?.pagina : undefined,
+        diseno: !quitada && typeof datos?.diseno === 'string' ? datos.diseno : undefined,
+        marcas: ajustar(Array.isArray(datos?.marcas) ? datos.marcas.filter(esLugarLectura).slice(0, 200)
+          : esLugarLectura(marcaAnterior) ? [marcaAnterior] : []),
+        resaltados: ajustar(Array.isArray(datos?.resaltados) ? datos.resaltados.filter(esResaltadoLectura).slice(0, 200) : []),
         seccion: typeof seccion === 'number' && Number.isSafeInteger(seccion) && seccion >= 0 ? seccion : 0,
         desplazamiento: typeof desplazamiento === 'number' && Number.isFinite(desplazamiento) && desplazamiento >= 0 ? desplazamiento : 0,
         letra: typeof letra === 'number' && letra >= 14 && letra <= 30 ? letra : 18,
@@ -172,14 +224,22 @@ export class LecturaEpubService {
   }
 
   guardarProgreso(id: string, progreso: ProgresoEpub): void {
-    try { localStorage.setItem(this.claveProgreso(id), JSON.stringify({ ...progreso, actualizado: Date.now() })); } catch { return; }
+    try { localStorage.setItem(this.claveProgreso(id), JSON.stringify({ ...progreso, edicion: EDICIONES[id]?.sha256, actualizado: Date.now() })); } catch { return; }
+  }
+
+  resumenLectura(id: string): { fecha: number; tituloSeccion: string } | null {
+    try {
+      const datos = JSON.parse(localStorage.getItem(this.claveProgreso(id)) ?? 'null');
+      if (!Number.isFinite(datos?.actualizado) || datos.actualizado <= 0) return null;
+      const edicion = EDICIONES[id];
+      const quitada = datos.edicion !== edicion?.sha256 && edicion?.retiradas?.includes(datos.seccion);
+      const tituloSeccion = !quitada && typeof datos.tituloSeccion === 'string' ? datos.tituloSeccion.trim().slice(0, 120) : '';
+      return { fecha: datos.actualizado, tituloSeccion };
+    } catch { return null; }
   }
 
   ultimaLectura(id: string): number {
-    try {
-      const fecha = JSON.parse(localStorage.getItem(this.claveProgreso(id)) ?? 'null')?.actualizado;
-      return Number.isFinite(fecha) ? fecha : 0;
-    } catch { return 0; }
+    return this.resumenLectura(id)?.fecha ?? 0;
   }
 
   private claveProgreso(id: string): string {
@@ -200,7 +260,7 @@ export class LecturaEpubService {
       return archivo;
     };
     try {
-      return await cargar('/assets/libros/' + nombre);
+      return await cargar('/assets/libros/' + (edicion.privada ? 'privados/' : '') + nombre);
     } catch {
       if (edicion.idGutenberg) {
         try {

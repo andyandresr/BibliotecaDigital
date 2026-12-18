@@ -1,0 +1,287 @@
+
+:host {
+  --navy: #17324d;
+  --cream: #f7f4ed;
+  --teal: #2f7c78;
+  --orange: #e7a45b;
+  --blue-gray: #526273;
+
+  display: block;
+  height: 100%;
+}
+
+.home-content {
+  --background: var(--cream);
+}
+
+.home-page {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 18px 22px 35px;
+  background: var(--cream);
+  font-family: 'Inter', sans-serif;
+}
+
+/* Encabezado */
+
+.home-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 42px;
+  margin-bottom: 22px;
+}
+
+.notification-button {
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  --color: var(--navy);
+  --padding-start: 0;
+  --padding-end: 0;
+}
+
+.notification-button ion-icon {
+  font-size: 24px;
+}
+
+/* Bienvenida */
+
+.greeting {
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.greeting h2 {
+  margin: 8px 0 6px;
+  color: var(--navy);
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.greeting p {
+  margin: 0;
+  color: var(--blue-gray);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Buscador */
+
+.search-section {
+  margin-bottom: 25px;
+}
+
+.book-search {
+  padding: 0;
+  --background: #ffffff;
+  --color: var(--navy);
+  --placeholder-color: #89939d;
+  --icon-color: var(--teal);
+  --border-radius: 12px;
+  font-family: 'Inter', sans-serif;
+}
+
+/* Categorías */
+
+.categories-section {
+  margin-bottom: 28px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.section-heading h3 {
+  margin: 5px 0 0;
+  color: var(--navy);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.categories {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.categories::-webkit-scrollbar {
+  display: none;
+}
+
+.category-chip {
+  flex-shrink: 0;
+  height: 32px;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid #d9dedf;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--blue-gray);
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+}
+
+.category-chip.selected {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: white;
+}
+
+/* Libros */
+
+.books-section {
+  margin-bottom: 25px;
+}
+
+.section-heading a {
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+
+.book-card {
+  margin: 0;
+  border-radius: 11px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(23, 50, 77, 0.07);
+}
+
+.book-cover {
+  position: relative;
+  height: 170px;
+  box-sizing: border-box;
+  margin: 10px 10px 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border-radius: 5px;
+  color: var(--cream);
+}
+
+.cover-principito {
+  background: var(--navy);
+}
+
+.cover-orgullo {
+  background: var(--teal);
+}
+
+.cover-dorian {
+  background: #526273;
+}
+
+.cover-sherlock {
+  background: #765a43;
+}
+
+.cover-author {
+  font-size: 7px;
+  letter-spacing: 0.5px;
+}
+
+.cover-title {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+.cover-title strong {
+  font-weight: 700;
+}
+
+.cover-decoration {
+  align-self: flex-end;
+  color: var(--orange);
+  font-size: 23px;
+}
+
+.book-card ion-card-content {
+  padding: 11px 10px 13px;
+}
+
+.book-card h4 {
+  margin: 0 0 5px;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.book-card p {
+  margin: 0 0 9px;
+  color: var(--blue-gray);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.book-category {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: #edf3ef;
+  color: var(--teal);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+/* Aviso de invitado */
+
+.guest-notice {
+  padding: 15px;
+  border: 1px solid #e5ded0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.guest-notice p {
+  margin: 0 0 12px;
+  color: var(--blue-gray);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.guest-login-button {
+  height: 36px;
+  margin: 0;
+  --border-color: var(--teal);
+  --border-radius: 9px;
+  --color: var(--teal);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Pantallas pequeñas */
+
+@media (max-width: 350px) {
+  .home-page {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+
+  .book-cover {
+    height: 145px;
+  }
+}

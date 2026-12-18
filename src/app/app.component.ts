@@ -1,34 +1,17 @@
 import { Component, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import {
   IonApp,
   IonButton,
   IonRouterOutlet,
-  IonSplitPane,
-  IonMenu,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonContent,
-  IonList,
-  IonMenuToggle,
-  IonItem,
   IonIcon,
-  IonLabel
 } from '@ionic/angular';
 
 import { addIcons } from 'ionicons';
-import {
-  homeOutline,
-  searchOutline,
-  heartOutline,
-  bookOutline,
-  notificationsOutline,
-  personOutline
-} from 'ionicons/icons';
+import { notificationsOutline } from 'ionicons/icons';
 
 import { TemaService } from './core/services/tema.service';
 import { SesionService } from './core/services/sesion.service';
@@ -41,21 +24,10 @@ import { NetworkStatusComponent } from './shared/components/network-status/netwo
   selector: 'app-root',
   templateUrl: 'app.component.html',
   imports: [
-    RouterLink,
     IonApp,
     IonButton,
     IonRouterOutlet,
-    IonSplitPane,
-    IonMenu,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonContent,
-    IonList,
-    IonMenuToggle,
-    IonItem,
     IonIcon,
-    IonLabel,
     NetworkStatusComponent
   ],
 })
@@ -80,14 +52,7 @@ export class AppComponent {
     avisoSincronizacionInicio: AvisoSincronizacionInicioService
   ) {
     inject(TemaService);
-    addIcons({
-      homeOutline,
-      searchOutline,
-      heartOutline,
-      bookOutline,
-      notificationsOutline,
-      personOutline
-    });
+    addIcons({ notificationsOutline });
 
     const sesion = inject(SesionService);
     effect(() => {

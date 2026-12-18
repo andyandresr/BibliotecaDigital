@@ -36,18 +36,17 @@ export class SesionService {
         || destino.pathname !== '/' || destino.search || destino.hash) return;
 
       this.cliente = createClient(destino.origin, config.publishableKey, {
-        auth: { detectSessionInUrl: false, flowType: 'pkce', storageKey: 'bookshelf_supabase_session_v1' }
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: false,
+          flowType: 'pkce',
+          storageKey: 'bookshelf_supabase_session_v1'
+        }
       });
       this.habilitado.set(true);
       const { data } = await this.cliente.auth.getSession();
       this.sesion.set(data.session);
-      if (Capacitor.getPlatform() === 'android') {
-        await App.addListener('appUrlOpen', evento => { void this.validarEnlace(evento.url); });
-        const arranque = await App.getLaunchUrl();
-        if (arranque?.url) void this.validarEnlace(arranque.url);
-      } else if (location.pathname === '/login' && new URLSearchParams(location.search).has('code')) {
-        void this.validarEnlace(location.href);
-      }
       this.cliente.auth.onAuthStateChange((evento, sesion) => {
         if (this.cambiando) return;
         if ((sesion?.user.id ?? null) !== (this.usuario()?.id ?? null)) {
@@ -56,8 +55,19 @@ export class SesionService {
           this.sesion.set(sesion);
         }
       });
+      void this.prepararEnlaces().catch(() => undefined);
     } catch {
       this.sesion.set(null);
+    }
+  }
+
+  private async prepararEnlaces(): Promise<void> {
+    if (Capacitor.getPlatform() === 'android') {
+      await App.addListener('appUrlOpen', evento => { void this.validarEnlace(evento.url); });
+      const arranque = await App.getLaunchUrl();
+      if (arranque?.url) void this.validarEnlace(arranque.url);
+    } else if (location.pathname === '/login' && new URLSearchParams(location.search).has('code')) {
+      void this.validarEnlace(location.href);
     }
   }
 

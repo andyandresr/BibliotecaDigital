@@ -1,0 +1,252 @@
+
+<ion-content [fullscreen]="true" class="home-content">
+
+  <main class="home-page">
+
+    <header class="home-header">
+      <ion-button
+        fill="clear"
+        class="notification-button"
+        aria-label="Notificaciones"
+      >
+        <ion-icon name="notifications-outline"></ion-icon>
+      </ion-button>
+    </header>
+
+    <section class="greeting">
+      <span class="eyebrow">TU BIBLIOTECA DIGITAL</span>
+      <h2>Hola, lector</h2>
+      <p>¿Qué historia te gustaría descubrir hoy?</p>
+    </section>
+
+    <section class="search-section">
+      <ion-searchbar
+        placeholder="Buscar libros o autores..."
+        animated="true"
+        class="book-search"
+      ></ion-searchbar>
+    </section>
+
+    <section class="categories-section">
+      <div class="section-heading">
+        <h3>Explora categorías</h3>
+      </div>
+
+      <div class="categories">
+        <ion-chip class="category-chip selected">Todos</ion-chip>
+        <ion-chip class="category-chip">Novelas</ion-chip>
+        <ion-chip class="category-chip">Ciencia</ion-chip>
+        <ion-chip class="category-chip">Historia</ion-chip>
+      </div>
+    </section>
+
+    <section class="books-section">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">SELECCIÓN ESPECIAL</span>
+          <h3>Libros destacados</h3>
+        </div>
+
+        <a routerLink="/tabs/buscar">Ver todos</a>
+      </div>
+
+      <div class="books-grid">
+
+        <!-- Libro 1 -->
+        <ion-card
+          class="book-card"
+          (touchstart)="iniciarLongPress($event, 'El principito')"
+          (touchmove)="cancelarPorMovimiento($event)"
+          (touchend)="cancelarLongPress()"
+          (touchcancel)="cancelarLongPress()"
+        >
+          <div class="book-cover cover-principito">
+            <span class="cover-author">ANTOINE DE SAINT-EXUPÉRY</span>
+            <div class="cover-title">
+              <span>El</span>
+              <strong>principito</strong>
+            </div>
+            <span class="cover-decoration">✦</span>
+          </div>
+
+          <ion-card-content>
+            <h4>El principito</h4>
+            <p>Antoine de Saint-Exupéry</p>
+            <span class="book-category">Literatura</span>
+          </ion-card-content>
+
+          @if (menuAbiertoPara === 'El principito') {
+            <div class="contextual-menu">
+              <strong>El principito</strong>
+              <ion-button
+                size="small"
+                expand="block"
+                (click)="verDetalles('El principito', 'Antoine de Saint-Exupéry', 'Literatura')"
+              >
+                Ver detalles
+              </ion-button>
+              <ion-button
+                size="small"
+                fill="clear"
+                expand="block"
+                (click)="cerrarMenu()"
+              >
+                Cerrar
+              </ion-button>
+            </div>
+          }
+        </ion-card>
+
+        <!-- Libro 2 -->
+        <ion-card
+          class="book-card"
+          (touchstart)="iniciarLongPress($event, 'Orgullo y prejuicio')"
+          (touchmove)="cancelarPorMovimiento($event)"
+          (touchend)="cancelarLongPress()"
+          (touchcancel)="cancelarLongPress()"
+        >
+          <div class="book-cover cover-orgullo">
+            <span class="cover-author">JANE AUSTEN</span>
+            <div class="cover-title">
+              <strong>Orgullo y prejuicio</strong>
+            </div>
+            <span class="cover-decoration">✦</span>
+          </div>
+
+          <ion-card-content>
+            <h4>Orgullo y prejuicio</h4>
+            <p>Jane Austen</p>
+            <span class="book-category">Romance</span>
+          </ion-card-content>
+
+          @if (menuAbiertoPara === 'Orgullo y prejuicio') {
+            <div class="contextual-menu">
+              <strong>Orgullo y prejuicio</strong>
+              <ion-button
+                size="small"
+                expand="block"
+                (click)="verDetalles('Orgullo y prejuicio', 'Jane Austen', 'Romance')"
+              >
+                Ver detalles
+              </ion-button>
+              <ion-button
+                size="small"
+                fill="clear"
+                expand="block"
+                (click)="cerrarMenu()"
+              >
+                Cerrar
+              </ion-button>
+            </div>
+          }
+        </ion-card>
+
+        <!-- Libro 3 -->
+        <ion-card
+          class="book-card"
+          (touchstart)="iniciarLongPress($event, 'El retrato de Dorian Gray')"
+          (touchmove)="cancelarPorMovimiento($event)"
+          (touchend)="cancelarLongPress()"
+          (touchcancel)="cancelarLongPress()"
+        >
+          <div class="book-cover cover-dorian">
+            <span class="cover-author">OSCAR WILDE</span>
+            <div class="cover-title">
+              <strong>El retrato de Dorian Gray</strong>
+            </div>
+            <span class="cover-decoration">✦</span>
+          </div>
+
+          <ion-card-content>
+            <h4>El retrato de Dorian Gray</h4>
+            <p>Oscar Wilde</p>
+            <span class="book-category">Clásicos</span>
+          </ion-card-content>
+
+          @if (menuAbiertoPara === 'El retrato de Dorian Gray') {
+            <div class="contextual-menu">
+              <strong>El retrato de Dorian Gray</strong>
+              <ion-button
+                size="small"
+                expand="block"
+                (click)="verDetalles('El retrato de Dorian Gray', 'Oscar Wilde', 'Clásicos')"
+              >
+                Ver detalles
+              </ion-button>
+              <ion-button
+                size="small"
+                fill="clear"
+                expand="block"
+                (click)="cerrarMenu()"
+              >
+                Cerrar
+              </ion-button>
+            </div>
+          }
+        </ion-card>
+
+        <!-- Libro 4 -->
+        <ion-card
+          class="book-card"
+          (touchstart)="iniciarLongPress($event, 'Sherlock Holmes')"
+          (touchmove)="cancelarPorMovimiento($event)"
+          (touchend)="cancelarLongPress()"
+          (touchcancel)="cancelarLongPress()"
+        >
+          <div class="book-cover cover-sherlock">
+            <span class="cover-author">ARTHUR CONAN DOYLE</span>
+            <div class="cover-title">
+              <strong>Sherlock Holmes</strong>
+            </div>
+            <span class="cover-decoration">✦</span>
+          </div>
+
+          <ion-card-content>
+            <h4>Sherlock Holmes</h4>
+            <p>Arthur Conan Doyle</p>
+            <span class="book-category">Misterio</span>
+          </ion-card-content>
+
+          @if (menuAbiertoPara === 'Sherlock Holmes') {
+            <div class="contextual-menu">
+              <strong>Sherlock Holmes</strong>
+              <ion-button
+                size="small"
+                expand="block"
+                (click)="verDetalles('Sherlock Holmes', 'Arthur Conan Doyle', 'Misterio')"
+              >
+                Ver detalles
+              </ion-button>
+              <ion-button
+                size="small"
+                fill="clear"
+                expand="block"
+                (click)="cerrarMenu()"
+              >
+                Cerrar
+              </ion-button>
+            </div>
+          }
+        </ion-card>
+
+      </div>
+    </section>
+
+    <section class="guest-notice">
+      <p>
+        Estás explorando BookShelf como invitado.
+        Inicia sesión para guardar tus favoritos y gestionar tus préstamos.
+      </p>
+
+      <ion-button
+        fill="outline"
+        class="guest-login-button"
+        routerLink="/login"
+      >
+        Iniciar sesión
+      </ion-button>
+    </section>
+
+  </main>
+
+</ion-content>

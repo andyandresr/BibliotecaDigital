@@ -1,0 +1,228 @@
+
+:host {
+  --navy: #17324D;
+  --cream: #F7F4ED;
+  --teal: #2F7C78;
+  --orange: #E7A45B;
+  --slate: #526273;
+
+  display: block;
+  height: 100%;
+  font-family: 'Inter', sans-serif;
+}
+
+.loans-content {
+  --background: var(--cream);
+}
+
+.loans-page {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 26px 22px 40px;
+}
+
+/* Introducción */
+
+.loans-intro {
+  margin-bottom: 25px;
+}
+
+.eyebrow {
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.loans-intro h2 {
+  color: var(--navy);
+  font-size: 29px;
+  font-weight: 800;
+  margin: 9px 0;
+}
+
+.loans-intro p {
+  color: var(--slate);
+  font-size: 13px;
+  margin: 0;
+}
+
+/* Resumen */
+
+.loans-summary {
+  margin: 0 0 30px;
+  border-radius: 17px;
+  background: white;
+  box-shadow: 0 5px 18px rgba(23, 50, 77, 0.06);
+}
+
+.loans-summary ion-card-header {
+  padding: 17px 18px 0;
+}
+
+.loans-summary ion-card-title {
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.loans-summary ion-card-content {
+  padding: 10px 18px 18px;
+}
+
+.summary-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.summary-content strong {
+  display: block;
+  color: var(--teal);
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.summary-content div span {
+  color: var(--slate);
+  font-size: 12px;
+}
+
+/* Elemento gráfico */
+
+.summary-mark {
+  width: 48px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px;
+  border-radius: 13px;
+  background: #E8F1EF;
+}
+
+.summary-mark span {
+  width: 7px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--teal);
+}
+
+.summary-mark span:nth-child(2) {
+  height: 29px;
+  background: var(--navy);
+}
+
+.summary-mark span:nth-child(3) {
+  height: 16px;
+  background: var(--orange);
+}
+
+/* Lista */
+
+.loans-list-section {
+  margin-top: 10px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.section-heading h3 {
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.section-heading span {
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.loans-list {
+  background: transparent;
+  padding: 0;
+}
+
+.loan-item {
+  --background: white;
+  --padding-start: 10px;
+  --inner-padding-end: 10px;
+  --min-height: 110px;
+
+  margin-bottom: 12px;
+  border-radius: 14px;
+}
+
+/* Portadas */
+
+.book-mini-cover {
+  width: 55px;
+  height: 75px;
+  flex-shrink: 0;
+  margin: 10px 13px 10px 0;
+  padding: 8px 5px;
+  border-radius: 5px;
+  background: var(--navy);
+  color: white;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.book-mini-cover span {
+  font-size: 7px;
+  letter-spacing: 1px;
+}
+
+.book-mini-cover strong {
+  font-family: Georgia, serif;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+/* Información */
+
+.loan-item ion-label h3 {
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.loan-item ion-label p {
+  color: var(--slate);
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
+.loan-date {
+  font-size: 10px !important;
+}
+
+.loan-item ion-badge {
+  margin-top: 3px;
+  font-size: 9px;
+  padding: 5px 8px;
+  border-radius: 12px;
+}
+
+/* Pie */
+
+.loans-footer {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.loans-footer p {
+  color: var(--slate);
+  font-size: 11px;
+  line-height: 1.5;
+}

@@ -100,11 +100,10 @@
       <div class="books-list">
         @for (libro of librosFiltrados; track libro.id) {
           <article class="book-card">
-            <div [class]="'book-cover ' + libro.colorPortada">
-              <span class="cover-label">BOOKSHELF</span>
-              <strong>{{ libro.iniciales }}</strong>
-              <span class="cover-decoration" aria-hidden="true"></span>
-            </div>
+            <a [class]="'book-cover portada-real ' + libro.colorPortada" [routerLink]="['/lectura', libro.id]"
+              [queryParams]="{ desde: 'buscar' }" [attr.aria-label]="'Abrir ' + libro.titulo">
+              <img [src]="'assets/libros/portadas/' + libro.id + '.svg'" alt="" loading="lazy">
+            </a>
 
             <div class="book-information">
               <span class="book-category">{{ libro.categoria }}</span>

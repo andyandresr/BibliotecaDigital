@@ -1,5 +1,5 @@
 import type { Routes } from '@angular/router';
-import { requiereLector } from './core/services/acceso-lector.guard';
+import { evitarLoginConSesion, requiereLector } from './core/services/acceso-lector.guard';
 
 export const routes: Routes = [
   {
@@ -13,6 +13,7 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    canActivate: [evitarLoginConSesion],
     loadComponent: () => import('./pages/login/login.page').then((m) => m.LoginPage),
   },
   {

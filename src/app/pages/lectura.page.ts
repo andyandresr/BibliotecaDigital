@@ -2,11 +2,12 @@ import { afterNextRender, Component, computed, DestroyRef, effect, inject, Injec
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonIcon } from '@ionic/angular';
 import { bookmark, bookmarkOutline, checkmarkOutline, chevronBackOutline, chevronForwardOutline, closeOutline, ellipsisHorizontal } from 'ionicons/icons';
-import { EDICIONES, LecturaEpubService, type SeccionEpub, type LugarLectura, type TonoLectura, type FuenteLectura, type ModoLectura } from '../core/services/lectura-epub.service';
+import { EDICIONES, LecturaEpubService, type SeccionEpub, type LugarLectura, type ResaltadoLectura, type TonoLectura, type FuenteLectura, type ModoLectura } from '../core/services/lectura-epub.service';
 import { LibroService } from '../core/services/libro.service';
 import { SesionService } from '../core/services/sesion.service';
 import { TemaService } from '../core/services/tema.service';
 import { PaginacionLectura } from './lectura-paginacion';
+import { htmlResaltado, obtenerResaltado } from './lectura-anotaciones';
 
 @Component({
   standalone: true,
@@ -70,8 +71,27 @@ export class LecturaPage {
     const texto = new DOMParser().parseFromString(parte.contenido, 'text/html').body.textContent ?? '';
     return texto.slice(this.pos(), this.pos() + 360).replace(/\s+/g, ' ').trim() || texto.trim().slice(0, 360);
   });
-  readonly marca = signal<LugarLectura | null>(null);
-  readonly marcada = computed(() => this.marca()?.seccion === this.indice() && (this.marca()?.diseno === this.diseno && this.marca()?.pagina !== undefined ? this.marca()?.pagina : this.paginacion?.ubicar(this.marca()?.ancla ?? 0)) === this.pagina());
+  readonly pestanaContenido = signal<'capitulos' | 'marcadores' | 'resaltados'>('capitulos');
+  readonly pestanasContenido = [
+    { id: 'capitulos', nombre: 'Capítulos' },
+    { id: 'marcadores', nombre: 'Marcadores' },
+    { id: 'resaltados', nombre: 'Resaltados' },
+  ] as const;
+  readonly marcas = signal<LugarLectura[]>([]);
+  readonly resaltados = signal<ResaltadoLectura[]>([]);
+  readonly seleccion = signal<ResaltadoLectura | null>(null);
+  readonly cuerpoLectura = computed(() => {
+    const contenido = this.seccion()?.contenido ?? '';
+    const indice = this.indice();
+    return htmlResaltado(contenido, this.resaltados().filter(item => item.seccion === indice));
+  });
+  readonly marcaActual = computed(() => this.marcas().find(marca =>
+    marca.seccion === this.indice() &&
+    (marca.diseno === this.diseno && marca.pagina !== undefined
+      ? marca.pagina
+      : this.paginacion?.ubicar(marca.ancla)) === this.pagina()
+  ));
+  readonly marcada = computed(() => !!this.marcaActual());
   readonly consulta = signal('');
   readonly resultados = signal<Array<{ seccion: number; ancla: number; extracto: string }>>([]);
   private paginacion?: PaginacionLectura;
@@ -93,11 +113,18 @@ export class LecturaPage {
       onCleanup(() => observer.disconnect());
     });
     const guardar = () => { if (this.activo) this.guardarProgreso(); };
+    const leerSeleccion = () => {
+      const hoja = this.hoja()?.nativeElement;
+      this.seleccion.set(this.activo && hoja && !this.panel()
+        ? obtenerResaltado(hoja, document.getSelection(), this.indice()) : null);
+    };
+    document.addEventListener('selectionchange', leerSeleccion);
     globalThis.addEventListener('pagehide', guardar);
     document.addEventListener('visibilitychange', guardar);
     this.destruir.onDestroy(() => {
       globalThis.removeEventListener('pagehide', guardar);
       document.removeEventListener('visibilitychange', guardar);
+      document.removeEventListener('selectionchange', leerSeleccion);
     });
   }
 
@@ -130,7 +157,8 @@ export class LecturaPage {
       this.negrita.set(progreso.negrita);
       this.espaciado.set(progreso.espaciado);
       this.tono.set(progreso.tono);
-      this.marca.set(progreso.marca);
+      this.marcas.set(progreso.marcas.filter(marca => marca.seccion < secciones.length));
+      this.resaltados.set(progreso.resaltados.filter(resaltado => resaltado.seccion < secciones.length));
       this.pos.set(progreso.ancla ?? 0);
       this.destino = { ancla: progreso.ancla ?? 0, antigua: progreso.ancla === null ? progreso.desplazamiento : undefined, pagina: progreso.pagina, diseno: progreso.diseno, desplazamiento: progreso.desplazamiento };
       this.secciones.set(secciones);
@@ -145,7 +173,7 @@ export class LecturaPage {
   cerrar(): void {
     this.guardarProgreso();
     const origen = this.ruta.snapshot.queryParamMap.get('desde');
-    void this.router.navigateByUrl(origen === 'descargas' ? '/descargas' : origen === 'favoritos' ? '/tabs/favoritos' : origen === 'prestamos' ? '/tabs/prestamos' : '/tabs/buscar');
+    void this.router.navigateByUrl(origen === 'descargas' ? '/descargas' : origen === 'favoritos' ? '/tabs/favoritos' : origen === 'prestamos' ? '/tabs/prestamos' : origen === 'inicio' ? '/tabs/inicio' : '/tabs/buscar');
   }
 
   async descargar(): Promise<void> {
@@ -246,11 +274,51 @@ export class LecturaPage {
     this.despuesDeRenderizar();
   }
 
+  abrirContenido(): void {
+    this.pestanaContenido.set('capitulos');
+    this.panel.set('contenido');
+  }
+
   marcar(): void {
     if (!this.paginacion) return;
-    this.marca.set(this.marcada() ? null : { seccion: this.indice(), ancla: this.pos(), pagina: this.pagina(), diseno: this.diseno });
-    this.aviso.set(this.marca() ? 'Marcador guardado' : 'Marcador quitado');
+    const anterior = this.marcaActual();
+    if (anterior) {
+      this.quitarMarca(anterior);
+    } else {
+      const marca = { seccion: this.indice(), ancla: this.pos(), pagina: this.pagina(), diseno: this.diseno };
+      this.marcas.update(marcas => [marca, ...marcas].slice(0, 200));
+      this.aviso.set('Marcador guardado');
+      this.guardarProgreso();
+    }
+  }
+
+  quitarMarca(marca: LugarLectura): void {
+    this.marcas.update(marcas => marcas.filter(item => item !== marca));
+    this.aviso.set('Marcador quitado');
     this.guardarProgreso();
+  }
+
+  resaltarSeleccion(): void {
+    const resaltado = this.seleccion();
+    if (!resaltado || resaltado.seccion !== this.indice()) return;
+    if (this.resaltados().some(item => item.seccion === resaltado.seccion &&
+      item.ancla === resaltado.ancla && item.fin === resaltado.fin)) {
+      document.getSelection()?.removeAllRanges();
+      return;
+    }
+    this.resaltados.update(items => [resaltado, ...items].slice(0, 200));
+    document.getSelection()?.removeAllRanges();
+    this.seleccion.set(null);
+    this.aviso.set('Resaltado guardado');
+    this.guardarProgreso();
+    this.despuesDeRenderizar();
+  }
+
+  quitarResaltado(resaltado: ResaltadoLectura): void {
+    this.resaltados.update(items => items.filter(item => item !== resaltado));
+    this.aviso.set('Resaltado quitado');
+    this.guardarProgreso();
+    this.despuesDeRenderizar();
   }
 
   buscar(texto: string): void {
@@ -315,8 +383,9 @@ export class LecturaPage {
   guardarProgreso(): void {
     if (!this.seccion() || this.destino) return;
     this.servicio.guardarProgreso(this.id, {
+      tituloSeccion: this.seccion()?.titulo,
       seccion: this.indice(), desplazamiento: this.modo() === 'continuo' ? this.visor()?.nativeElement.scrollTop ?? 0 : 0, ancla: this.pos(), letra: this.letra(),
-      fuente: this.tipografia(), modo: this.modo(), negrita: this.negrita(), espaciado: this.espaciado(), marca: this.marca(), tono: this.tono(), pagina: this.pagina(), diseno: this.diseno,
+      fuente: this.tipografia(), modo: this.modo(), negrita: this.negrita(), espaciado: this.espaciado(), marcas: this.marcas(), resaltados: this.resaltados(), tono: this.tono(), pagina: this.pagina(), diseno: this.diseno,
     });
   }
 

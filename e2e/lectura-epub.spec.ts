@@ -16,7 +16,7 @@ async function abrirMenu(page: Page) {
 async function contenido(page: Page) {
   await abrirMenu(page);
   await page.getByRole('button', { name: 'Contenido', exact: true }).click();
-  return page.getByLabel('Secciones del libro');
+  return page.getByRole('list', { name: 'Capítulos del libro' });
 }
 
 async function temas(page: Page) {
@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/assets/libros/origen.json', route => route.fulfill({ json: {} }));
 });
 
-test('el lector abre las diez obras completas y el catálogo no ofrece el botón de lectura', async ({ page }) => {
+test('el lector abre las diez obras completas desde sus portadas en Buscar', async ({ page }) => {
   await page.goto('/tabs/buscar');
   await expect(page.getByRole('heading', { name: 'El principito', exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Cien años de soledad', exact: true })).toHaveCount(0);
@@ -50,16 +50,16 @@ test('el lector abre las diez obras completas y el catálogo no ofrece el botón
   ]) {
     await page.goto('/tabs/buscar');
     await expect(page.getByRole('link', { name: 'Leer EPUB: ' + titulo })).toHaveCount(0);
-    await page.goto('/lectura/' + id);
-    await expect(page).toHaveURL(new RegExp('/lectura/' + id + '$'));
+    await page.getByRole('link', { name: 'Abrir ' + titulo, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp('/lectura/' + id + '[?]desde=buscar$'));
     await expect(page.getByRole('heading', { name: titulo, exact: true }).first()).toBeVisible();
     const opciones = await contenido(page);
     await expect(opciones).toBeVisible();
-    const total = await opciones.locator('option').count();
+    const total = await opciones.getByRole('button').count();
     expect(total).toBeGreaterThan(2);
-    await opciones.selectOption('1');
+    await opciones.getByRole('button').nth(1).click();
     await expect(page.locator('article.texto')).toHaveText(/.{80,}/s);
-    await (await contenido(page)).selectOption(String(total - 2));
+    await (await contenido(page)).getByRole('button').nth(total - 2).click();
     await expect(page.locator('article.texto')).toHaveText(/.{80,}/s);
     await abrirMenu(page);
     await expect(page.getByRole('link', { name: 'Inicia sesión para descargar' })).toBeVisible();
@@ -144,7 +144,7 @@ test('guarda los bytes del EPUB y recupera el libro y el avance sin servidor', a
   await expect(historia.getByRole('article', { name: 'Miau' })).toContainText('Devuelto');
   await expect(porDevolver).toHaveCount(0);
   await activo.getByRole('link', { name: 'Abrir Lazarillo de Tormes' }).tap();
-  await (await contenido(page)).selectOption('2');
+  await (await contenido(page)).getByRole('button').nth(2).click();
   await temas(page);
   await page.getByRole('button', { name: 'Aumentar letra' }).click();
   await cerrarPanel(page);
@@ -169,7 +169,7 @@ test('guarda los bytes del EPUB y recupera el libro y el avance sin servidor', a
 
 test('las páginas, el marcador y el modo oscuro sobreviven al cierre y a la reapertura', async ({ page }) => {
   await page.goto('/lectura/don-quijote-de-la-mancha');
-  await (await contenido(page)).selectOption('1');
+  await (await contenido(page)).getByRole('button').nth(1).click();
   await expect(page.getByText(/Página 1 de (?:[2-9]|[1-9]\d+)/)).toBeVisible();
   const siguiente = page.getByRole('button', { name: 'Página siguiente' });
   await siguiente.click();
@@ -190,7 +190,8 @@ test('las páginas, el marcador y el modo oscuro sobreviven al cierre y a la rea
   await mostrarControles(page);
   await expect(page.getByText(/Página 3 de /)).toBeVisible();
   await contenido(page);
-  await page.getByRole('button', { name: 'Ir al marcador guardado' }).click();
+  await page.getByRole('button', { name: 'Marcadores', exact: true }).click();
+  await page.getByRole('list', { name: 'Marcadores del libro' }).getByRole('button', { name: /Pág\. 2/ }).click();
   await expect(page.getByText(/Página 2 de /)).toBeVisible();
   await page.reload();
   await mostrarControles(page);
@@ -204,7 +205,7 @@ test('las páginas, el marcador y el modo oscuro sobreviven al cierre y a la rea
 
 test('personaliza, cancela, confirma y restablece la letra y el color de BookShelf', async ({ page }) => {
   await page.goto('/lectura/miau');
-  await (await contenido(page)).selectOption('1');
+  await (await contenido(page)).getByRole('button').nth(1).click();
   await temas(page);
   await page.getByRole('button', { name: 'Personalizar tema' }).click();
   await expect(page.getByRole('dialog', { name: 'Personalizar tema' })).toBeVisible();
@@ -246,7 +247,7 @@ test('oculta los controles y cambia el gesto o la fuente sin perder el lugar', a
   await expect(page.getByRole('button', { name: 'Guardar marcador' })).toBeVisible();
   await visor.tap();
   await expect(page.getByRole('button', { name: 'Cerrar libro' })).toBeHidden();
-  await (await contenido(page)).selectOption('1');
+  await (await contenido(page)).getByRole('button').nth(1).click();
   const swipe = (x: number, y: number) => visor.evaluate((element, { x, y }) => {
     const touch = (clientX: number, clientY: number) => new Touch({ identifier: 1, target: element, clientX, clientY });
     element.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(160, 350)] }));
@@ -298,4 +299,59 @@ test('el visor no enmarca el texto y el botón de cerrar conserva su foco visibl
   const cerrar = page.getByRole('button', { name: 'Cerrar libro' });
   await cerrar.focus();
   await expect(cerrar).toHaveCSS('outline-style', 'solid');
+});
+
+test('Contenido reúne capítulos, varios marcadores y resaltados guardados', async ({ page }) => {
+  await page.goto('/lectura/don-quijote-de-la-mancha');
+  const capitulos = await contenido(page);
+  const dialogo = page.getByRole('dialog', { name: 'Contenido' });
+  await expect(dialogo.getByRole('button', { name: 'Capítulos' })).toHaveAttribute('aria-pressed', 'true');
+  await dialogo.getByRole('button', { name: 'Marcadores' }).click();
+  await expect(dialogo.getByText(/Todavía no tienes marcadores/)).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Resaltados' }).click();
+  await expect(dialogo.getByText(/Todavía no tienes resaltados/)).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Capítulos' }).click();
+  await capitulos.getByRole('button').nth(1).click();
+
+  const marcador = page.getByRole('button', { name: 'Guardar marcador' });
+  await marcador.click();
+  await page.getByRole('button', { name: 'Página siguiente' }).click();
+  await marcador.click();
+  const visor = page.locator('.visor-lector');
+  const seleccion = await visor.locator('.texto').evaluate(element => {
+    const lector = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    while (lector.nextNode()) {
+      const nodo = lector.currentNode as Text;
+      const inicio = nodo.data.search(/\S/);
+      if (inicio === -1 || nodo.length - inicio < 22) continue;
+      const rango = document.createRange();
+      rango.setStart(nodo, inicio);
+      rango.setEnd(nodo, inicio + 20);
+      const activa = document.getSelection();
+      activa?.removeAllRanges();
+      activa?.addRange(rango);
+      return rango.toString().trim();
+    }
+    throw new Error('No se encontró un fragmento de prueba');
+  });
+  await page.getByRole('button', { name: 'Resaltar', exact: true }).click();
+  await expect(visor.locator('mark')).toHaveText(seleccion);
+  await page.reload();
+
+  await contenido(page);
+  await dialogo.getByRole('button', { name: 'Marcadores' }).click();
+  const marcas = dialogo.getByRole('list', { name: 'Marcadores del libro' });
+  await expect(marcas.getByRole('listitem')).toHaveCount(2);
+  await marcas.getByRole('button', { name: 'Quitar marcador' }).first().click();
+  await expect(marcas.getByRole('listitem')).toHaveCount(1);
+  await dialogo.getByRole('button', { name: 'Resaltados' }).click();
+  const resaltados = dialogo.getByRole('list', { name: 'Resaltados del libro' });
+  await resaltados.getByText(seleccion, { exact: true }).click();
+  await expect(dialogo).toBeHidden();
+  await expect(visor.locator('mark')).toHaveText(seleccion);
+  await contenido(page);
+  await dialogo.getByRole('button', { name: 'Resaltados' }).click();
+  await resaltados.getByRole('button', { name: 'Quitar resaltado' }).click();
+  await expect(dialogo.getByText(/Todavía no tienes resaltados/)).toBeVisible();
+  await expect(visor.locator('mark')).toHaveCount(0);
 });

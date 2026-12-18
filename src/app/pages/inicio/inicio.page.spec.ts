@@ -24,11 +24,12 @@ describe('InicioPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Hola, lector');
   });
 
-  it('encuentra libros por título aunque la búsqueda no tenga tildes', () => {
+  it('filtra los libros por categoría', () => {
     const inicio = TestBed.createComponent(InicioPage).componentInstance;
-    inicio.actualizarBusqueda('maria');
+    inicio.seleccionarCategoria('Ciencia');
 
-    expect(inicio.librosFiltrados.map(({ titulo }) => titulo)).toEqual(['María']);
+    expect(inicio.librosFiltrados.length).toBeGreaterThan(0);
+    expect(inicio.librosFiltrados.every(libro => libro.categoria === 'Ciencia')).toBe(true);
   });
 
   it('muestra los avisos de pendientes y confirmación sin referencias técnicas', () => {

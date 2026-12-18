@@ -1,0 +1,100 @@
+
+<ion-content [fullscreen]="true" class="search-content">
+  <main class="search-page">
+
+    <section class="search-intro">
+      <span class="eyebrow">DESCUBRE TU PRÓXIMA LECTURA</span>
+      <h1>Buscar libros</h1>
+      <p>Encuentra historias, conocimientos y nuevas ideas.</p>
+    </section>
+
+    <section class="search-controls">
+      <div class="search-row">
+        <ion-searchbar
+          [(ngModel)]="termino"
+          placeholder="Buscar libros o autores..."
+          animated="false"
+          class="book-search">
+        </ion-searchbar>
+
+        <ion-button
+          fill="clear"
+          class="filter-button"
+          aria-label="Mostrar filtros"
+          (click)="mostrarFiltros = !mostrarFiltros">
+          <ion-icon name="filter-outline"></ion-icon>
+        </ion-button>
+      </div>
+
+      @if (mostrarFiltros) {
+        <div class="filter-panel">
+          <span>Disponibilidad</span>
+          <ion-chip
+            [class.selected]="soloDisponibles"
+            (click)="soloDisponibles = !soloDisponibles">
+            {{ soloDisponibles ? 'Solo disponibles' : 'Todos los libros' }}
+          </ion-chip>
+        </div>
+      }
+    </section>
+
+    <section class="categories-section">
+      <div class="section-heading">
+        <h2>Categorías</h2>
+      </div>
+
+      <div class="categories">
+        @for (categoria of categorias; track categoria) {
+          <ion-chip
+            class="category-chip"
+            [class.selected]="categoriaSeleccionada === categoria"
+            (click)="seleccionarCategoria(categoria)">
+            {{ categoria }}
+          </ion-chip>
+        }
+      </div>
+    </section>
+
+    <section class="results-section">
+      <div class="section-heading results-heading">
+        <div>
+          <span class="eyebrow">BIBLIOTECA BOOKSHELF</span>
+          <h2>Resultados</h2>
+        </div>
+        <span class="results-count">{{ librosFiltrados.length }} libros</span>
+      </div>
+
+      <div class="books-list">
+        @for (libro of librosFiltrados; track libro.titulo) {
+          <article class="book-card">
+            <div class="book-cover" [class]=" 'book-cover ' + libro.color">
+              <span class="cover-label">BOOKSHELF</span>
+              <strong>{{ libro.inicial }}</strong>
+              <span class="cover-decoration"></span>
+            </div>
+
+            <div class="book-information">
+              <span class="book-category">{{ libro.categoria }}</span>
+              <h3>{{ libro.titulo }}</h3>
+              <p>{{ libro.autor }}</p>
+
+              <span
+                class="availability"
+                [class.unavailable]="!libro.disponible">
+                <span class="availability-dot"></span>
+                {{ libro.disponible ? 'Disponible' : 'No disponible' }}
+              </span>
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-results">
+            <div class="empty-decoration"></div>
+            <h3>No encontramos resultados</h3>
+            <p>Prueba con otro título, autor o categoría.</p>
+          </div>
+        }
+      </div>
+    </section>
+
+  </main>
+</ion-content>

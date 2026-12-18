@@ -4,12 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { TemaService } from '../../core/services/tema.service';
+import { clavePerfilLocal, nombreDeCuenta } from '../../core/services/nombre-perfil';
 import { SesionService } from '../../core/services/sesion.service';
 import { BibliotecaPersonalService } from '../../core/services/biblioteca-personal.service';
 
 type FichaPerfil = { nombre: string; correo: string };
 
-const CLAVE_PERFIL = 'bookshelf_perfil_local_v1';
 const CLAVE_TEXTO = 'bookshelf_perfil_texto_grande';
 const INVITADO: FichaPerfil = { nombre: 'Lector invitado', correo: '' };
 
@@ -28,8 +28,7 @@ export class PerfilPage {
   readonly cerrando = signal(false);
 
   private get clavePerfil(): string {
-    const id = this.sesion.usuario()?.id;
-    return id ? `${CLAVE_PERFIL}:${id}` : CLAVE_PERFIL;
+    return clavePerfilLocal(this.sesion.usuario()?.id);
   }
   private readonly estado = toSignal(this.biblioteca.estado$, { initialValue: this.biblioteca.estadoActual });
 
@@ -74,7 +73,7 @@ export class PerfilPage {
 
   abrirEditor(): void {
     const previo = this.perfil();
-    this.nombre = previo === INVITADO ? '' : previo.nombre;
+    this.nombre = previo === INVITADO || (!nombreDeCuenta(this.sesion.usuario()?.user_metadata) && previo.nombre === 'Lector') ? '' : previo.nombre;
     this.correo = previo.correo;
     this.mensaje.set('');
     this.error.set('');
@@ -137,10 +136,7 @@ export class PerfilPage {
   private leerPerfil(): FichaPerfil {
     const texto = localStorage.getItem(this.clavePerfil);
     const usuario = this.sesion.usuario();
-    const nombreCuenta: unknown = usuario?.user_metadata['full_name'];
-    const nombre = typeof nombreCuenta === 'string' && nombreCuenta.trim()
-      ? nombreCuenta.trim().slice(0, 70)
-      : 'Lector';
+    const nombre = nombreDeCuenta(usuario?.user_metadata) || 'Lector';
     if (!texto) return usuario ? { nombre, correo: usuario.email ?? '' } : INVITADO;
     const datos = JSON.parse(texto) as Partial<FichaPerfil> | null;
     return datos && typeof datos.nombre === 'string' && datos.nombre.trim() && typeof datos.correo === 'string'

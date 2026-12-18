@@ -16,12 +16,17 @@
       <div class="estado-lector"><p role="alert">{{ error() }}</p><ion-button size="small" fill="outline" (click)="cargar()">Reintentar</ion-button></div>
     }
     @if (!libro) { <p class="estado-lector">Este libro todavía no tiene una edición EPUB.</p> }
-    @if (seccion(); as parte) {
+    @if (seccion()) {
       <div class="papel-lector">
         <div class="visor-lector" #visor tabindex="0" aria-label="Página del libro. Toca o pulsa Intro para mostrar u ocultar las opciones" (touchstart)="registrarToque($event)" (touchend)="terminarToque($event)" (scroll)="registrarDesplazamiento()">
-          <article class="texto" lang="es" #hoja [style.fontSize.px]="letra()" [innerHTML]="parte.contenido"></article>
+          <article class="texto" lang="es" #hoja [style.fontSize.px]="letra()" [innerHTML]="cuerpoLectura()"></article>
         </div>
       </div>
+      @if (seleccion() && !panel()) {
+        <button type="button" class="boton-resaltar" (pointerdown)="$event.preventDefault()" (click)="resaltarSeleccion()">
+          Resaltar
+        </button>
+      }
       <footer class="pie-lector">
         <div class="avance-lector">
           <span aria-live="polite">{{ modo() === 'continuo' ? 'Tramo' : 'Página' }} {{ pagina() + 1 }} de {{ paginas() }}</span>
@@ -52,7 +57,7 @@
 
     @if (panel(); as vista) {
       <button type="button" aria-label="Cerrar panel" class="fondo-panel" (click)="panel.set(null)"></button>
-      <section class="panel-lector" role="dialog" aria-modal="true" aria-labelledby="titulo-panel" [class.panel-personalizar]="vista === 'personalizar'" (keydown.escape)="panel.set(vista === 'personalizar' ? 'temas' : null)">
+      <section class="panel-lector" role="dialog" aria-modal="true" aria-labelledby="titulo-panel" [class.panel-personalizar]="vista === 'personalizar'" [class.bs-panel-contenido]="vista === 'contenido'" (keydown.escape)="panel.set(vista === 'personalizar' ? 'temas' : null)">
         <header>
           <h2 id="titulo-panel">{{ vista === 'personalizar' ? 'Personalizar tema' : vista === 'temas' ? 'Temas y configuraciones' : vista === 'contenido' ? 'Contenido' : vista === 'buscar' ? 'Buscar en el libro' : 'Opciones de lectura' }}</h2>
                     <button type="button" class="icono-lector" [attr.aria-label]="vista === 'personalizar' ? 'Cancelar personalización' : 'Cerrar opciones'"
@@ -67,7 +72,7 @@
         </header>
         @if (vista === 'menu') {
           @if (seccion()) {
-            <button type="button" class="opcion-lector" (click)="panel.set('contenido')">Contenido</button>
+            <button type="button" class="opcion-lector" (click)="abrirContenido()">Contenido</button>
             <button type="button" class="opcion-lector" (click)="panel.set('buscar')">Buscar en el libro</button>
             <button type="button" class="opcion-lector" (click)="panel.set('temas')">Temas y configuraciones</button>
           }
@@ -150,15 +155,58 @@
             Restablecer personalización
           </button>
         } @else if (vista === 'contenido') {
-          @if (marca(); as guardado) {
-            <button type="button" class="opcion-lector marca-panel" (click)="ir(guardado.seccion, guardado.ancla, false, guardado)">Ir al marcador guardado</button>
-          }
-          <label class="sr-only" for="seccion-libro">Secciones del libro</label>
-          <select id="seccion-libro" (change)="ir(+$any($event.target).value)">
-            @for (item of secciones(); track $index) {
-              <option [value]="$index" [selected]="indice() === $index">{{ $index + 1 }}. {{ item.titulo }}</option>
+          <div class="contenido-tabs" role="group" aria-label="Secciones de Contenido">
+            @for (pestana of pestanasContenido; track pestana.id) {
+              <button type="button" [attr.aria-pressed]="pestanaContenido() === pestana.id" (click)="pestanaContenido.set(pestana.id)">
+                {{ pestana.nombre }}
+              </button>
             }
-          </select>
+          </div>
+          <div class="contenido-lista">
+            @switch (pestanaContenido()) {
+              @case ('capitulos') {
+                <ul aria-label="Capítulos del libro">
+                  @for (item of secciones(); track $index) {
+                    <li>
+                      <button type="button" class="contenido-fila" [attr.aria-current]="indice() === $index ? 'location' : null" (click)="ir($index)">
+                        <strong>{{ item.titulo }}</strong><span>{{ $index + 1 }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @case ('marcadores') {
+                <ul aria-label="Marcadores del libro">
+                  @for (guardado of marcas(); track $index) {
+                    <li class="contenido-anotacion">
+                      <button type="button" class="contenido-fila" (click)="ir(guardado.seccion, guardado.ancla, false, guardado)">
+                        <strong>{{ secciones()[guardado.seccion]?.titulo || 'Sección ' + (guardado.seccion + 1) }}</strong>
+                        <span>{{ guardado.pagina === undefined ? 'Sección ' + (guardado.seccion + 1) : 'Pág. ' + (guardado.pagina + 1) }}</span>
+                      </button>
+                      <button type="button" class="contenido-quitar" aria-label="Quitar marcador" (click)="quitarMarca(guardado)">×</button>
+                    </li>
+                  } @empty {
+                    <li class="contenido-vacio">Todavía no tienes marcadores. Toca el icono de marcador mientras lees para guardar una página.</li>
+                  }
+                </ul>
+              }
+              @case ('resaltados') {
+                <ul aria-label="Resaltados del libro">
+                  @for (resaltado of resaltados(); track $index) {
+                    <li class="contenido-anotacion">
+                      <button type="button" class="contenido-fila contenido-cita" (click)="ir(resaltado.seccion, resaltado.ancla)">
+                        <strong>{{ resaltado.texto }}</strong>
+                        <span>{{ secciones()[resaltado.seccion]?.titulo || 'Sección ' + (resaltado.seccion + 1) }}</span>
+                      </button>
+                      <button type="button" class="contenido-quitar" aria-label="Quitar resaltado" (click)="quitarResaltado(resaltado)">×</button>
+                    </li>
+                  } @empty {
+                    <li class="contenido-vacio">Todavía no tienes resaltados. Selecciona un fragmento del libro y toca Resaltar.</li>
+                  }
+                </ul>
+              }
+            }
+          </div>
         } @else {
           <label for="busqueda-libro">Texto del libro</label>
           <input id="busqueda-libro" type="search" [value]="consulta()" placeholder="Escribe una palabra o frase" (input)="buscar($any($event.target).value)">
